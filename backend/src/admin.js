@@ -48,7 +48,7 @@ export async function seedAdminDefaults(){
   await FeatureFlag.updateOne({key:"acesso_do_assistente",audience:"ADMINS",rolloutAllAt:{$exists:false}},{$set:{audience:"ALL",rolloutAllAt:new Date()}});
 }
 
-export function registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser,deleteAccount,sendRecovery}){
+export function registerAdminRoutes(app,{auth,couponLimiter=(_req,_res,next)=>next(),adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser,deleteAccount,sendRecovery}){
   const audit=async(req,action,target,details={})=>AdminAudit.create({adminId:req.user._id,adminName:req.user.name,targetUserId:target?._id,targetName:target?.name,action,details});
   app.get("/api/platform/config",async(_req,res)=>{const c=await AppConfig.findOne({key:"global"}).lean();res.json({maintenanceMode:c?.maintenanceMode||false,maintenanceMessage:c?.maintenanceMessage,registrationsOpen:c?.registrationsOpen!==false,globalNoticeEnabled:c?.globalNoticeEnabled||false,globalNotice:c?.globalNotice||"",supportEnabled:c?.supportEnabled!==false,couponsEnabled:c?.couponsEnabled!==false});});
   app.get("/api/platform/features",auth,async(req,res)=>{const flags=await FeatureFlag.find().lean();const role=req.user.role||"USER",plan=req.user.planCode||"FREE";res.json({features:Object.fromEntries(flags.map(f=>[f.key,Boolean(f.active&&(f.audience==="ALL"||f.audience==="PREMIUM"&&plan==="PREMIUM"||f.audience==="ADMINS"&&role!=="USER"||f.audience==="TEST_GROUP"&&req.user.trialStatus==="ACTIVE"))]))});});
@@ -106,7 +106,7 @@ export function registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Spac
   app.post("/api/admin/coupons/:id/duplicate",auth,adminOnly,async(req,res)=>{const source=await Coupon.findById(req.params.id).lean();if(!source)return res.status(404).json({message:"Cupom não encontrado."});delete source._id;delete source.createdAt;delete source.updatedAt;delete source.__v;source.code=`${source.code}-COPIA-${Date.now().toString().slice(-4)}`;source.usageCount=0;source.active=false;const item=await Coupon.create(source);await audit(req,"coupon_duplicated",null,{sourceId:req.params.id,id:item._id,code:item.code});res.status(201).json({item:couponView(item)});});
   app.get("/api/admin/coupons/:id/usages",auth,adminOnly,async(req,res)=>{const coupon=await Coupon.findById(req.params.id).lean();if(!coupon)return res.status(404).json({message:"Cupom não encontrado."});const usages=await CouponUsage.find({couponId:coupon._id}).sort({usedAt:-1}).lean();res.json({coupon:couponView(coupon),usages});});
   app.delete("/api/admin/coupons/:id",auth,adminOnly,async(req,res)=>{const item=await Coupon.findById(req.params.id);if(!item)return res.status(404).json({message:"Cupom não encontrado."});await audit(req,"coupon_deleted",null,{id:item._id,code:item.code,usageCount:item.usageCount});await Promise.all([CouponUsage.deleteMany({couponId:item._id}),item.deleteOne()]);res.json({ok:true});});
-  app.post("/api/coupons/redeem",auth,async(req,res)=>{
+  app.post("/api/coupons/redeem",auth,couponLimiter,async(req,res)=>{
     const config=await AppConfig.findOne({key:"global"}).lean();if(config?.couponsEnabled===false)return res.status(403).json({message:"O resgate de cupons está temporariamente desativado."});
     const result=await redeemCoupon({User,Coupon,CouponUsage,Subscription,AdminAudit,couponStatus},req.user,requiredText(req.body?.code,"Cupom",80).toUpperCase());
     res.json(result);

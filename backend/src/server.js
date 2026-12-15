@@ -4,6 +4,8 @@ import { authFailure } from "./auth-errors.js";
 import express from "express";
 import { reconcileSubscription, extendTrial, grantManualPlan } from "./access-management.js";
 import { deleteUserData } from "./user-lifecycle.js";
+import { createRateLimit } from "./rate-limit.js";
+import { newInviteCode } from "./invite-code.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
@@ -64,27 +66,10 @@ app.use((_req, res, next) => {
   next();
 });
 
-const requestBuckets = new Map();
-function rateLimit({ windowMs, max }) {
-  return (req, res, next) => {
-    const now = Date.now();
-    const key = `${req.ip}:${req.path}`;
-    const bucket = requestBuckets.get(key);
-    if (!bucket || bucket.resetAt <= now) requestBuckets.set(key, { count: 1, resetAt: now + windowMs });
-    else {
-      bucket.count += 1;
-      if (bucket.count > max) {
-        res.set("Retry-After", String(Math.ceil((bucket.resetAt - now) / 1000)));
-        return res.status(429).json({ message: "Muitas tentativas. Aguarde alguns minutos e tente novamente." });
-      }
-    }
-    if (requestBuckets.size > 5000) for (const [bucketKey, value] of requestBuckets) if (value.resetAt <= now) requestBuckets.delete(bucketKey);
-    next();
-  };
-}
-
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 10 });
-const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 5 });
+const authLimiter = createRateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 10 });
+const inviteLimiter = createRateLimit({ windowMs: 15 * 60 * 1000, max: 30 });
+const couponLimiter = createRateLimit({ windowMs: 15 * 60 * 1000, max: 10, perUser: true });
+const registerLimiter = createRateLimit({ windowMs: 60 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 5 });
 
 app.use(cors({
   origin(origin, callback) {
@@ -514,7 +499,7 @@ async function createSpaceSnapshot(spaceId, user, reason) {
 
 async function createInviteForSpace(spaceId, userId) {
   await Invite.updateMany({ spaceId, usedAt: { $exists: false } }, { $set: { usedAt: new Date() } });
-  const code = `FF-${Math.random().toString(36).slice(2, 10).toUpperCase()}`;
+  const code = newInviteCode();
   return Invite.create({ spaceId, code, createdBy: userId, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) });
 }
 
@@ -970,7 +955,7 @@ app.post("/api/spaces/couple", auth, featureAvailable("modo_casal"), async (req,
   }
 });
 
-app.get("/api/invites/:code", async (req, res) => {
+app.get("/api/invites/:code", inviteLimiter, async (req, res) => {
   try {
     const invite = await Invite.findOne({ code: req.params.code }).populate("spaceId").populate("createdBy", "name");
     if (!invite) return res.status(404).json({ message: "Convite não encontrado." });
@@ -991,7 +976,7 @@ app.get("/api/invites/:code", async (req, res) => {
   }
 });
 
-app.post("/api/invites/:code/accept", auth, async (req, res) => {
+app.post("/api/invites/:code/accept", inviteLimiter, auth, async (req, res) => {
   try {
     const invite = await Invite.findOne({ code: req.params.code }).populate("spaceId");
     if (!invite) return res.status(404).json({ message: "Convite não encontrado." });
@@ -1451,7 +1436,7 @@ app.patch("/api/admin/users/:userId/access", auth, adminOnly, asyncHandler(async
   res.json({ message: action === "trial" ? "Período de teste aplicado." : action === "block" ? "Usuário bloqueado e sessões encerradas." : "Acesso liberado." });
 }));
 
-registerAdminRoutes(app,{auth,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser:(actor,target)=>canManageUser(actor,target,ADMIN_EMAILS),deleteAccount,sendRecovery:sendRecoveryForUser});
+registerAdminRoutes(app,{auth,couponLimiter,adminOnly,superAdminOnly,User,Space,Member,Account,Transaction,PurchasePlan,Invite,publicUser,canManageUser:(actor,target)=>canManageUser(actor,target,ADMIN_EMAILS),deleteAccount,sendRecovery:sendRecoveryForUser});
 registerDebtPlanRoutes(app, { auth, Space, Member, Account, Transaction });
 // Assistente financeiro: atrás da chave "assistente" (desligada) e da variável ANTHROPIC_API_KEY.
 registerAssistantKeyRoutes(app, { auth, User, Space, Member, spaceViewIds, Account, Transaction, FeatureFlag, effectiveRole, adminEmails: ADMIN_EMAILS, normalizeAccountIdForSpace, multiAccountOn, transactionInput, recordAudit });
