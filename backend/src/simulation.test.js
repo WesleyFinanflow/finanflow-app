@@ -44,7 +44,9 @@ test("simulação completa", { timeout: 170000 }, async () => {
   // ---------- Pessoa comum: Maria ----------
   for (const [key, u] of Object.entries(U)) await step(key === "chefe" ? "Admin" : key, "criar conta", async () => {
     const r = await http("/api/auth/register", null, { name: key, email: u.email, password, acceptLegal: true });
-    u.cookie = r.cookie; u.id = r.body?.user?._id || r.body?.user?.id; return expectStatus(r, 201);
+    u.cookie = r.cookie; u.id = r.body?.user?._id || r.body?.user?.id;
+    if (key === "chefe") await mongoose.connection.collection("users").updateOne({ email: u.email }, { $set: { emailVerified: true } }); // admin por e-mail exige e-mail confirmado
+    return expectStatus(r, 201);
   });
   await step("Maria", "conta nova sem aceitar termos é recusada", async () => expectStatus(await http("/api/auth/register", null, { name: "x", email: "sem@example.test", password }), 400));
   await step("Maria", "senha fraca é recusada", async () => expectStatus(await http("/api/auth/register", null, { name: "x", email: "fraca@example.test", password: "123", acceptLegal: true }), 400));

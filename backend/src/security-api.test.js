@@ -33,6 +33,7 @@ before(async () => {
     assert.equal(r.body.token, undefined); fixtures.push({ ...r.body.user, cookie: r.cookie });
   }
   [owner, alice, bob, admin] = fixtures;
+  await users.updateOne({ email: owner.email }, { $set: { emailVerified: true } }); // e-mail principal só vale como admin com e-mail confirmado
   await users.updateOne({ email: admin.email }, { $set: { role: "ADMIN", trialEndsAt: new Date(0) } });
 }, { timeout: 180000 });
 after(async () => { if (server && server.exitCode === null) { server.kill(); await once(server, "exit"); } await mongoose.disconnect(); await mongo?.stop(); });
