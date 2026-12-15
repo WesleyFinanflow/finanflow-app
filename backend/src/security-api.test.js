@@ -305,3 +305,13 @@ test("audit failure rolls back every pending change",async()=>{
  }finally{await mongoose.connection.db.command({collMod:"auditlogs",validator:{}});}
  const after=(await request(base,owner.cookie)).body.transactions.filter(t=>t.seriesId===created.body.transaction.seriesId);assert.deepEqual(after,before);
 });
+
+test("login de e-mail inexistente se comporta como conta real: 401 igual e bloqueio igual após 5 erros", async () => {
+  const email = "fantasma-login@example.test";
+  const real = await request("/api/auth/login", null, { email: alice.email, password: "senha-errada-123" });
+  const ghost = await request("/api/auth/login", null, { email, password: "senha-errada-123" });
+  assert.equal(ghost.status, 401);
+  assert.deepEqual(ghost.body, real.body, "a resposta de e-mail inexistente não pode ser diferente da de senha errada");
+  for (let index = 0; index < 4; index += 1) await request("/api/auth/login", null, { email, password: "senha-errada-123" });
+  assert.equal((await request("/api/auth/login", null, { email, password: "senha-errada-123" })).status, 429);
+});

@@ -4,6 +4,7 @@ import { authFailure } from "./auth-errors.js";
 import express from "express";
 import { reconcileSubscription, extendTrial, grantManualPlan } from "./access-management.js";
 import { deleteUserData } from "./user-lifecycle.js";
+import { createLoginGuard } from "./login-guard.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
@@ -84,6 +85,8 @@ function rateLimit({ windowMs, max }) {
 }
 
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 10 });
+const unknownLoginGuard = createLoginGuard();
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString("hex"), 10);
 const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 5 });
 
 app.use(cors({
@@ -810,8 +813,13 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
     const { email: rawEmail, password } = req.body || {};
     const email = emailAddress(rawEmail);
     const user = await User.findOne({ email }).select("+failedLoginAttempts +loginLockedUntil");
-    if (!user) return res.status(401).json({ message: "E-mail ou senha inválidos." });
-    if (!user.passwordHash) return res.status(401).json({ message: "E-mail ou senha inválidos." });
+    if (!user || !user.passwordHash) {
+      // E-mail sem cadastro (ou conta só do Google): mesmo bloqueio e mesmo tempo de resposta de uma conta com senha.
+      if (unknownLoginGuard.isLocked(email)) return res.status(429).json({ message: "Acesso temporariamente bloqueado. Tente novamente em 15 minutos." });
+      await bcrypt.compare(typeof password === "string" ? password : "", DUMMY_PASSWORD_HASH);
+      unknownLoginGuard.fail(email);
+      return res.status(401).json({ message: "E-mail ou senha inválidos." });
+    }
     if (user.loginLockedUntil && user.loginLockedUntil > new Date()) return res.status(429).json({ message: "Acesso temporariamente bloqueado. Tente novamente em 15 minutos." });
     const valid = await bcrypt.compare(password || "", user.passwordHash);
     if (!valid) {
