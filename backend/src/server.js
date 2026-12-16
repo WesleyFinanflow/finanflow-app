@@ -4,6 +4,7 @@ import { authFailure } from "./auth-errors.js";
 import express from "express";
 import { reconcileSubscription, extendTrial, grantManualPlan } from "./access-management.js";
 import { deleteUserData } from "./user-lifecycle.js";
+import { isValidProfilePhoto } from "./profile-photo.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
@@ -873,7 +874,7 @@ app.patch("/api/me/profile", auth, async (req, res) => {
   try {
     const name = requiredText(req.body?.name ?? req.user.name, "Nome", 80);
     const profilePhoto = String(req.body?.profilePhoto || "");
-    if (profilePhoto && (!/^data:image\/(?:jpeg|png|webp);base64,/i.test(profilePhoto) || profilePhoto.length > 120000)) {
+    if (profilePhoto && !isValidProfilePhoto(profilePhoto)) {
       return res.status(400).json({ message: "A foto de perfil não é válida ou ficou muito grande." });
     }
     const user = await User.findByIdAndUpdate(req.user._id, { name, profilePhoto }, { new: true, runValidators: true }).select("name email profilePhoto");
