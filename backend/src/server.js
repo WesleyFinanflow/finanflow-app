@@ -1,5 +1,5 @@
 import { updatePendingSeries } from "./pending-series.js";
-import { registerMfaRoutes } from "./mfa.js";
+import { registerMfaRoutes, MfaCredential } from "./mfa.js";
 import { authFailure } from "./auth-errors.js";
 import express from "express";
 import { reconcileSubscription, extendTrial, grantManualPlan } from "./access-management.js";
@@ -528,6 +528,16 @@ function adminOnly(req, res, next) {
 
 function superAdminOnly(req,res,next){adminOnly(req,res,()=>canAccessSuperAdmin(req.user.role)?next():res.status(403).json({message:"Ação exclusiva de SUPER_ADMIN."}));}
 
+async function neutralizeUnverifiedAccess(user) {
+  user.passwordHash = undefined;
+  user.passwordVersion = (user.passwordVersion || 0) + 1;
+  user.passwordResetTokenHash = undefined;
+  user.passwordResetExpiresAt = undefined;
+  if (user.mfaEnabled) { user.mfaEnabled = false; user.mfaVersion = (user.mfaVersion || 0) + 1; }
+  await MfaCredential.deleteMany({ userId: user._id });
+  await Session.deleteMany({ userId: user._id });
+}
+
 async function sendRecoveryForUser(user){
   if(!RESEND_API_KEY||!EMAIL_FROM) throw new InputError("Envio de e-mail ainda não configurado.");
   const token=crypto.randomBytes(32).toString("base64url");user.passwordResetTokenHash=hashResetToken(token);user.passwordResetExpiresAt=new Date(Date.now()+30*60*1000);await user.save();await sendPasswordResetEmail(user.email,token);
@@ -815,7 +825,12 @@ app.get("/api/auth/google/callback", authLimiter, async (req, res) => {
       const deniedMessage = accessDenied(user);
       if (deniedMessage) throw new InputError(deniedMessage);
       if (user.googleId && user.googleId !== profile.sub) throw new InputError("Este e-mail já está vinculado a outra conta Google.");
-      if (!user.googleId) user.googleId = profile.sub;
+      if (!user.googleId) {
+        // Conta criada por senha sem confirmar o e-mail: quem cadastrou pode não ser o dono do e-mail.
+        // Como o dono acabou de provar o e-mail pelo Google, tira o acesso que o cadastrante deixou (senha, sessões e 2FA).
+        if (!user.emailVerified) await neutralizeUnverifiedAccess(user);
+        user.googleId = profile.sub;
+      }
       user.emailVerified = true;
       user.lastLoginAt = new Date();
       await user.save();

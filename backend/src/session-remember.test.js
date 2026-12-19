@@ -43,6 +43,7 @@ before(async () => {
   for (let i = 0; i < 120; i += 1) { try { if ((await request("/api/ready")).status === 200) { ready = true; break; } } catch { /* subindo */ } await new Promise((r) => setTimeout(r, 100)); }
   assert.ok(ready, logs);
   for (const email of ["ana@example.test", "bia@example.test", "boss@example.test"]) await account(email);
+  await mongoose.connection.collection("users").updateOne({ email: "boss@example.test" }, { $set: { emailVerified: true } }); // admin por e-mail exige e-mail confirmado
 }, { timeout: 180000 });
 after(async () => { if (server && server.exitCode === null) { server.kill(); await once(server, "exit"); } await mongoose.disconnect(); await mongo?.stop(); });
 
