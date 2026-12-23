@@ -1,5 +1,8 @@
+// O e-mail em ADMIN_EMAILS só vira SUPER_ADMIN se o dono provou o e-mail (emailVerified).
+// Sem isso, quem cadastrasse primeiro um e-mail da lista (cadastro por senha entra sem confirmar) viraria administrador.
 export function effectiveRole(user, adminEmails = new Set()) {
-  return adminEmails.has(String(user?.email || "").toLowerCase()) ? "SUPER_ADMIN" : user?.role || "USER";
+  const listed = adminEmails.has(String(user?.email || "").toLowerCase());
+  return listed && user?.emailVerified === true ? "SUPER_ADMIN" : user?.role || "USER";
 }
 export const canAccessAdmin = (role) => ["ADMIN", "SUPER_ADMIN"].includes(role);
 export const canAccessSuperAdmin = (role) => role === "SUPER_ADMIN";

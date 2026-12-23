@@ -33,6 +33,7 @@ before(async () => {
     assert.equal(r.body.token, undefined); fixtures.push({ ...r.body.user, cookie: r.cookie });
   }
   [owner, alice, bob, admin] = fixtures;
+  await users.updateOne({ email: owner.email }, { $set: { emailVerified: true } }); // e-mail principal só vale como admin com e-mail confirmado
   await users.updateOne({ email: admin.email }, { $set: { role: "ADMIN", trialEndsAt: new Date(0) } });
   // A Administração pede a senha de novo (confirmação de identidade); as sessões dos dois administradores já chegam confirmadas.
   for (const person of [owner, admin]) assert.equal((await request("/api/auth/admin-reauth", person.cookie, { password })).status, 200);
