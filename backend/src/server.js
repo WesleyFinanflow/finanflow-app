@@ -2018,7 +2018,9 @@ app.use((error, _req, res, _next) => {
   if (!error.status || error.status >= 500) console.error("Erro na API:", error.name, error.message);
   const invalidInput = error.status === 400 || error.name === "ValidationError" || error.name === "CastError";
   const status = invalidInput ? 400 : error.status >= 400 && error.status < 500 ? error.status : 500;
-  res.status(status).json({ message: status < 500 ? error.message || "Dados inválidos." : "Erro interno da API." });
+  // CastError traz o nome do modelo e do campo ("Cast to ObjectId failed ... for model Transaction"): não vai para o cliente.
+  const message = error.name === "CastError" ? "Dados inválidos." : status < 500 ? error.message || "Dados inválidos." : "Erro interno da API.";
+  res.status(status).json({ message });
 });
 
 async function start() {
