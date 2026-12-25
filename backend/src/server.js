@@ -5,6 +5,7 @@ import { authFailure } from "./auth-errors.js";
 import express from "express";
 import { reconcileSubscription, extendTrial, grantManualPlan } from "./access-management.js";
 import { deleteUserData } from "./user-lifecycle.js";
+import { linkGoogleAccount } from "./google-link.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
@@ -853,8 +854,7 @@ app.get("/api/auth/google/callback", authLimiter, async (req, res) => {
       const deniedMessage = loginDenied(user);
       if (deniedMessage) throw new InputError(deniedMessage);
       if (user.googleId && user.googleId !== profile.sub) throw new InputError("Este e-mail já está vinculado a outra conta Google.");
-      if (!user.googleId) user.googleId = profile.sub;
-      user.emailVerified = true;
+      linkGoogleAccount(user, profile.sub);
       user.lastLoginAt = new Date();
       await user.save();
     }
