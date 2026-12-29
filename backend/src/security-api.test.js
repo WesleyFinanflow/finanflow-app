@@ -51,6 +51,13 @@ test("HttpOnly session, CSRF, reload and logout", async () => {
   assert.equal((await request("/api/me", login.cookie)).status, 401);
   assert.equal((await request("/api/me", alice.cookie)).status, 200);
 });
+test("identificador malformado devolve 400 genérico, sem nome de modelo ou campo", async () => {
+  const response = await request("/api/spaces/nao-e-um-id/transactions", alice.cookie);
+  assert.equal(response.status, 400);
+  assert.equal(response.body.message, "Dados inválidos.");
+  assert.doesNotMatch(JSON.stringify(response.body), /Cast to|ObjectId|model|Transaction|Member/i);
+});
+
 test("tour do primeiro acesso: marca fica na conta; contas antigas já contam como vistas", async () => {
   // Reaproveita um usuário já cadastrado (o limite de cadastros por IP não permite mais um registro aqui). Fica logo no começo do arquivo: testes seguintes apagam alice e bob.
   assert.equal((await request("/api/me", alice.cookie)).body.user.tourSeen, false);
