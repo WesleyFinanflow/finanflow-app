@@ -26,6 +26,38 @@ export function lerPlano(notas) {
   return achado ? { porMes: cents(achado[1].replace(/\./g, "").replace(",", ".")), ate: `${achado[3]}-${achado[2]}` } : null;
 }
 
+// Junto do plano, na mesma observação, ficam o lembrete e quanto havia guardado em cada mês (é o que desenha a evolução). O texto da pessoa é mantido.
+const PLANO = /Plano do mentor: guardar .*? até \d{2}\/\d{4}\.?/, LEMBRETE = /Lembrete mensal: dia (\d{2})\.?/, GUARDADO = /Guardado: ((?:\d{2}\/\d{2} R\$ \d+,\d{2}(?:; )?)+)\.?/;
+export const lerLembrete = (notas) => Number(LEMBRETE.exec(String(notas || ""))?.[1]) || null;
+export function lerGuardado(notas) {
+  const achado = GUARDADO.exec(String(notas || ""));
+  return achado ? achado[1].split("; ").map((ponto) => ({ mes: `20${ponto.slice(3, 5)}-${ponto.slice(0, 2)}`, valor: cents(ponto.slice(9).replace(",", ".")) })) : [];
+}
+// plano e lembrete: undefined mantém o que está escrito; null tira. ponto: { mes, valor } troca o do mesmo mês. Cabe sempre nos 300 caracteres do servidor: o que sobra de espaço é dos meses mais recentes.
+export function montarNotas(notas, { plano, lembrete, ponto } = {}) {
+  const antes = String(notas || ""), aceito = plano === undefined ? PLANO.exec(antes)?.[0] : plano && textoDoPlano(plano.porMes, plano.ate);
+  const dia = lembrete === undefined ? lerLembrete(antes) : lembrete;
+  const livre = antes.replace(PLANO, "").replace(LEMBRETE, "").replace(GUARDADO, "").replace(/\s+/g, " ").trim();
+  let texto = [aceito, dia && `Lembrete mensal: dia ${String(dia).padStart(2, "0")}.`, livre].filter(Boolean).join(" ").slice(0, 270).trim();
+  const pontos = lerGuardado(antes).filter((item) => item.mes !== ponto?.mes).concat(ponto || []).sort((a, b) => a.mes.localeCompare(b.mes))
+    .map((item) => `${item.mes.slice(5)}/${item.mes.slice(2, 4)} R$ ${(item.valor / 100).toFixed(2).replace(".", ",")}`);
+  while (pontos.length && texto.length + pontos.join("; ").length + 12 > 300) pontos.shift();
+  if (pontos.length) texto = `${texto} Guardado: ${pontos.join("; ")}.`.trim();
+  return texto;
+}
+// Quanto tempo leva guardando `porMes`. Mais de 50 anos não vira data.
+export function tempoPara({ alvo, guardado, porMes, hoje }) {
+  const falta = Math.max(0, alvo - guardado), meses = falta ? mesesPara(falta, porMes) : 0;
+  return { falta, meses, ate: meses && meses <= 600 ? somaMeses(hoje, meses) : null };
+}
+// Evolução: os meses anotados mais o de agora, que é sempre o valor de verdade da meta.
+export function evolucaoDaMeta(meta, hoje) {
+  const agora = cents(meta.amount), alvo = cents(meta.goalTarget), plano = lerPlano(meta.notes);
+  const pontos = [...lerGuardado(meta.notes).filter((item) => item.mes < hoje), { mes: hoje, valor: agora }];
+  const ate = plano && agora < alvo ? tempoPara({ alvo, guardado: agora, porMes: plano.porMes, hoje }).ate : null;
+  return { pontos, alvo, ate, fim: ate || hoje };
+}
+
 // Um mês: o que entrou e o que saiu pela data do lançamento (compra no cartão conta no dia da compra). Dívida fica à parte.
 function lerMeses(lancamentos, fora) {
   const meses = new Map();
@@ -108,22 +140,11 @@ export function escolherCortes(cortes, precisa) {
 }
 const mesesPara = (falta, porMes) => (porMes > 0 ? Math.ceil(falta / porMes) : null);
 
-// Meta com data: quanto por mês, se cabe, se aperta quanto e onde cortar. Se nem com cortes dá, propõe a data possível.
-export function planoDaMeta(r, { id, alvo, guardado, ate }) {
-  const falta = Math.max(0, alvo - guardado);
-  if (!alvo) return { estado: "sem-valor" };
-  if (!falta) return { estado: "pronta" };
-  if (!r.suficiente) return { estado: "sem-dados", falta };
-  if (r.dividasNaFrente) return { estado: "dividas", falta };
-  const { livre, aceitos, cortes } = r.livrePara(id), disponivel = livre + aceitos;
-  const meses = Math.max(1, distancia(r.hoje, ate)), precisa = Math.ceil(falta / meses);
-  const semCortar = mesesPara(falta, disponivel);
-  const comum = { falta, meses, precisa, livre, aceitos, disponivel, semCortar: semCortar && somaMeses(r.hoje, semCortar) };
-  if (precisa <= disponivel) return { ...comum, estado: "cabe", porMes: precisa, ate, cortes: [], resta: disponivel - precisa };
-  const { usados, liberado } = escolherCortes(cortes, precisa - disponivel);
-  if (disponivel + liberado >= precisa) return { ...comum, estado: "aperta", porMes: precisa, ate, cortes: usados, aperta: precisa - disponivel, liberado, resta: disponivel + liberado - precisa };
-  const porMes = disponivel + liberado, possivel = mesesPara(falta, porMes);
-  return { ...comum, estado: porMes ? "nao-chega" : "sem-sobra", porMes, ate: possivel && somaMeses(r.hoje, possivel), cortes: usados, aperta: precisa - disponivel, liberado, resta: 0 };
+// O valor por mês que a pessoa quer guardar contra a sobra que ninguém prometeu: se cabe, quanto aperta, onde cortar e até onde dá.
+export function caberNaSobra(r, id, porMes) {
+  if (!r?.suficiente || r.dividasNaFrente) return { cortes: [], excede: 0, possivel: 0 };
+  const { livre, aceitos, cortes } = r.livrePara(id), disponivel = livre + aceitos, aperta = Math.max(0, porMes - disponivel), { usados, liberado } = escolherCortes(cortes, aperta);
+  return { livre, aceitos, aperta, cortes: usados, resta: Math.max(0, disponivel - porMes), excede: Math.max(0, aperta - liberado), possivel: disponivel + liberado };
 }
 
 // Reserva: essenciais de 6 meses (referência para renda estável), em etapas de 1, 3 e 6.

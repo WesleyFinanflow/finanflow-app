@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Sparkles } from "lucide-react";
+import { ShieldCheck, Sparkles, Target } from "lucide-react";
 import BotaoAcao from "./BotaoAcao.jsx";
 import MoneyInput from "./MoneyInput.jsx";
 import { comOlho } from "./brl.js";
 import { EDUCACAO } from "./mentor-educacao.js";
-import { avisosDeLimite, ehReserva, lerPlano, planoDaMeta, planoDaReserva, planoDasDividas, proximoPasso, reais, somaMeses, valorParaQuitar } from "./mentor.js";
+import { avisosDeLimite, caberNaSobra, distancia, ehReserva, lerLembrete, lerPlano, planoDaReserva, planoDasDividas, proximoPasso, reais, somaMeses, tempoPara, valorParaQuitar } from "./mentor.js";
 import "./mentor.css";
 
 // Telas do mentor dentro do Planejamento. As contas ficam em mentor.js; aqui só se mostra e se confirma. Nada é salvo sem o toque em Confirmar.
@@ -49,94 +49,119 @@ const textoDosCortes = (cortes, m) => cortes.map((corte) => `Limite de ${corte.n
 const Barra = ({ pct, rotulo }) => <div className="goal-bar" role="img" aria-label={`${pct}% ${rotulo}`}><i style={{ width: `${pct}%` }} /></div>;
 
 // ===== 1. Metas e reservas =====
-export function MentorMetas({ r, hideValues, currentUserId, onAceitar, onNovaMeta }) {
-  const minhas = r.metas.filter((meta) => String(meta.createdBy || "") === String(currentUserId || ""));
-  const metas = minhas.filter((meta) => !ehReserva(meta));
-  const [aba, setAba] = useState(() => (metas.some((meta) => Number(meta.goalTarget) > Number(meta.amount)) ? "meta" : "reserva"));
-  return <div className="mentor-metas">
-    <div className="mentor-abas" role="group" aria-label="O que planejar">{[["meta", "Meta"], ["reserva", "Reserva"]].map(([id, nome]) => <button type="button" key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{nome}</button>)}</div>
-    {aba === "meta" ? <PlanoMeta r={r} metas={metas} hideValues={hideValues} onAceitar={onAceitar} onNovaMeta={onNovaMeta} /> : <PlanoReserva r={r} minha={(meta) => minhas.includes(meta)} hideValues={hideValues} onAceitar={onAceitar} />}
+// De cara só os dois botões. A sugestão do mentor aparece dentro do formulário, e nada é salvo sem o Confirmar.
+// `aberto`: null ou { tipo: "meta" | "reserva", meta } (meta = a que já existe e está ganhando ou mudando o plano).
+export function MentorMetas({ r, hoje, livreAgora, espera, goals, aberto, abrir, hideValues, currentUserId, onAceitar, onFeito }) {
+  const minha = goals.find((meta) => ehReserva(meta) && String(meta.createdBy || "") === String(currentUserId || ""));
+  const alheia = !minha && goals.find(ehReserva);
+  const caixa = useRef(null);
+  useEffect(() => { if (aberto) { onFeito(null); caixa.current?.scrollIntoView({ block: "start" }); caixa.current?.focus({ preventScroll: true }); } }, [aberto]);
+  // O cartão criado (ou mudado) sobe para a vista, com a confirmação no alto dele e o gráfico logo abaixo.
+  const concluir = (id, texto) => { abrir(null); onFeito({ id, texto }); window.setTimeout(() => document.querySelector(`[data-meta="${id}"]`)?.scrollIntoView({ block: "start" }), 60); };
+  const comum = { r, hoje, livreAgora, espera, hideValues, onAceitar, concluir, cancelar: () => abrir(null) };
+  return <div className="mentor-metas" ref={caixa} tabIndex={-1}>
+    {!aberto && <div className="mentor-inicio">
+      <button type="button" onClick={() => abrir({ tipo: "meta", meta: null })}><Target size={20} aria-hidden="true" />Criar meta</button>
+      <button type="button" onClick={() => abrir({ tipo: "reserva", meta: minha || null })}><ShieldCheck size={20} aria-hidden="true" />{minha ? "Ajustar reserva de emergência" : "Criar reserva de emergência"}</button>
+    </div>}
+    {aberto?.tipo === "meta" && <FormMeta {...comum} meta={aberto.meta} />}
+    {aberto?.tipo === "reserva" && (alheia ? <Bloco selo="RESERVA DE EMERGÊNCIA" parte="reserva"><p>Esta reserva é da outra pessoa do casal: só quem criou pode mudar.</p><div className="mentor-botoes"><button type="button" onClick={comum.cancelar}>Voltar</button></div></Bloco> : <FormReserva {...comum} meta={aberto.meta} />)}
   </div>;
 }
 
-function PlanoMeta({ r, metas, hideValues, onAceitar, onNovaMeta }) {
-  const m = emReais(hideValues);
-  const [escolhida, setEscolhida] = useState(""), [ajustando, setAjustando] = useState(false), [ate, setAte] = useState(""), [alvo, setAlvo] = useState(null), [confirmando, setConfirmando] = useState(false);
-  const meta = metas.find((item) => String(item._id) === escolhida) || metas.find((item) => Number(item.goalTarget) > Number(item.amount)) || metas[0];
-  const trocar = (id) => { setEscolhida(id); setAjustando(false); setAte(""); setAlvo(null); };
-  if (!meta) return <Bloco selo="PLANO DA META" parte="meta"><p>Crie uma meta com nome e valor, e o mentor diz quanto guardar por mês e se cabe na sua sobra.</p><div className="mentor-botoes"><button type="button" className="mentor-sim" onClick={onNovaMeta}>Criar meta</button></div></Bloco>;
-  const aceito = lerPlano(meta.notes), data = ate || (aceito && aceito.ate > r.hoje ? aceito.ate : somaMeses(r.hoje, 12));
-  const valor = alvo === null ? centavos(meta.goalTarget) : centavos(alvo), guardado = centavos(meta.amount);
-  const p = planoDaMeta(r, { id: meta._id, alvo: valor, guardado, ate: data });
-  const mostraPlano = aceito && !ajustando && !confirmando && !["pronta", "sem-valor"].includes(p.estado);
-  const campos = <div className="mentor-campos">
-    <label>Valor da meta<MoneyInput value={alvo ?? decimal(valor)} onValue={setAlvo} /></label>
-    <label>Até quando<select value={data} onChange={(event) => setAte(event.target.value)}>{Array.from({ length: 60 }, (_, i) => somaMeses(r.hoje, i + 1)).concat(data > somaMeses(r.hoje, 60) ? [data] : []).map((chave) => <option key={chave} value={chave}>{mesAno(chave)}</option>)}</select></label>
-  </div>;
-  const calculado = ["cabe", "aperta", "nao-chega", "sem-sobra"].includes(p.estado);
-  return <Bloco selo="PLANO DA META" parte="meta">
-    {metas.length > 1 && <label className="mentor-qual">Meta<select value={String(meta._id)} onChange={(event) => trocar(event.target.value)}>{metas.map((item) => <option key={item._id} value={String(item._id)}>{item.description}</option>)}</select></label>}
-    {p.estado === "pronta" ? <p><strong>{meta.description}</strong> já está completa. Parabéns!</p>
-      : p.estado === "sem-valor" ? <><p>Diga quanto custa <strong>{meta.description}</strong> para o mentor montar o plano.</p>{campos}</>
-      : p.estado === "sem-dados" ? <SemDados r={r} />
-      : p.estado === "dividas" ? <PrimeiroDividas r={r} />
-      : mostraPlano ? <>
-        <p className="mentor-frase"><strong>Plano aceito:</strong> guardar {m(aceito.porMes)} por mês em {meta.description}, até {mesAno(aceito.ate)}.</p>
-        <Conta linhas={[["Falta guardar", m(p.falta)], p.precisa > aceito.porMes && ["Para chegar na data, agora seria por mês", m(p.precisa)]]} />
-        <p>Quando guardar, toque em Editar na meta e some o valor separado.</p>
-        <div className="mentor-botoes"><button type="button" onClick={() => setAjustando(true)}>Ajustar</button></div>
-      </> : null}
-    {calculado && !mostraPlano && <>
-      <p className="mentor-frase">{p.estado === "cabe" ? <>Dá para ter <strong>{meta.description}</strong> em {mesAno(data)} guardando <strong>{m(p.porMes)} por mês</strong>.</>
-        : p.estado === "aperta" ? <>Dá para ter <strong>{meta.description}</strong> em {mesAno(data)}, mas aperta <strong>{m(p.aperta)} por mês</strong>. Com estes cortes, cabe.</>
-        : p.estado === "nao-chega" ? <>Até {mesAno(data)} não dá, nem com cortes. No ritmo possível, <strong>{meta.description}</strong> fica pronta em <strong>{mesAno(p.ate)}</strong>.</>
-        : <>Hoje não há sobra livre para <strong>{meta.description}</strong>, nem com cortes. Primeiro é preciso aumentar a sobra do mês.</>}</p>
-      <Conta linhas={[["Falta guardar", m(p.falta)], [`Por mês até ${mesAno(data)}`, m(p.precisa)], ["Sua sobra segura livre", m(p.livre)], p.aceitos > 0 && ["Cortes que você já aceitou", m(p.aceitos)], p.aperta > 0 && ["Aperta", m(p.aperta)], p.estado === "nao-chega" && ["Guardar por mês no plano possível", m(p.porMes), true], p.estado === "cabe" && ["Ainda fica livre", m(p.resta)]]} />
-      <Cortes cortes={p.cortes} m={m} />
-      {p.estado !== "cabe" && p.estado !== "sem-sobra" && <p>{p.semCortar ? `Sem cortar nada, fica pronta em ${mesAno(p.semCortar)}.` : "Sem cortar nada, não há sobra livre para esta meta."}</p>}
-      {ajustando && campos}
-      {p.estado === "sem-sobra" ? !ajustando && <div className="mentor-botoes"><button type="button" onClick={() => setAjustando(true)}>Ajustar</button></div>
-        : <Aceitar key={String(meta._id)} aoAbrir={setConfirmando} itens={[`${meta.description}: guardar ${m(p.porMes)} por mês até ${mesAno(p.ate)}.`, ...textoDosCortes(p.cortes, m), "Nenhum dinheiro sai da conta agora."]} fazer={async () => { await onAceitar({ meta, alvo: valor, porMes: p.porMes, ate: p.ate, cortes: p.cortes }); setAjustando(false); setAte(""); setAlvo(null); }}>{!ajustando && <button type="button" onClick={() => setAjustando(true)}>Ajustar</button>}</Aceitar>}
+// Campo de dinheiro com sugestão: com o olho fechado, a sugestão vale na conta mas não aparece escrita.
+const Dinheiro = ({ rotulo, valor, sugerido, mudar, hideValues, ajuda }) => <label>{rotulo}<MoneyInput value={valor ?? (hideValues ? "" : decimal(sugerido))} placeholder={hideValues && sugerido > 0 ? "••••" : "R$ 0,00"} onValue={mudar} />{ajuda && <small className="mentor-ajuda">{ajuda}</small>}</label>;
+function Lembrete({ quer, mudar, dia }) {
+  return <fieldset className="mentor-lembrete"><legend>Quer um lembrete todo mês, até completar?</legend>
+    <div className="mentor-botoes">{[[true, "Sim"], [false, "Não"]].map(([valor, nome]) => <button type="button" key={nome} aria-pressed={quer === valor} onClick={() => mudar(valor)}>{nome}</button>)}</div>
+    <p role="status">{quer === null ? "" : quer ? `Combinado: o aviso aparece ao abrir o app, todo mês, a partir do dia ${dia}.` : "Tudo bem: sem lembrete."}</p>
+  </fieldset>;
+}
+// O que o mentor diz sobre o valor por mês: se cabe na sobra, quanto aperta e onde cortar.
+function Cabe({ r, p, espera, m, usar }) {
+  if (!r) return <p>{espera}</p>;
+  if (!r.suficiente) return <><SemDados r={r} /><p>Enquanto isso, você pode preencher os valores do seu jeito.</p></>;
+  if (r.dividasNaFrente) return <PrimeiroDividas r={r} />;
+  return <>
+    <Conta linhas={[["Sua sobra segura livre", m(p.livre)], p.aceitos > 0 && ["Cortes que você já aceitou", m(p.aceitos)], p.aperta > 0 && ["Aperta", m(p.aperta)], p.aperta === 0 && ["Ainda fica livre", m(p.resta)]]} />
+    <Cortes cortes={p.cortes} m={m} titulo="Para isso, corte aqui" />
+    {p.excede > 0 && <p className="mentor-alerta">Esse valor passa em {m(p.excede)} do que a sua sobra e os cortes alcançam.</p>}
+    {p.excede > 0 && p.possivel > 0 && usar && <div className="mentor-botoes"><button type="button" onClick={() => usar(p.possivel)}>Usar o possível: {m(p.possivel)} por mês</button></div>}
+  </>;
+}
+const novoPedido = () => `mentor:${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`}`;
+
+// Estado que os dois formulários dividem. Durante a confirmação o retrato fica congelado: salvar recarrega os dados e a conta não pode mudar debaixo do dedo.
+function useFormulario({ r, meta }) {
+  const [alvo, setAlvo] = useState(null), [mensal, setMensal] = useState(null), [separar, setSeparar] = useState(null);
+  const [lembrete, setLembrete] = useState(() => (lerPlano(meta?.notes) ? Boolean(lerLembrete(meta.notes)) : null));
+  const [dia] = useState(() => lerLembrete(meta?.notes) || Math.min(28, new Date().getDate()));
+  const [pedido] = useState(novoPedido), [congelado, setCongelado] = useState(null), feito = useRef(null);
+  return { alvo, setAlvo, mensal, setMensal, separar, setSeparar, lembrete, setLembrete, dia, pedido, feito, retrato: congelado ? congelado.r : r, confirmando: Boolean(congelado), aoAbrir: (aberta) => setCongelado(aberta ? { r } : null) };
+}
+function Fim({ f, criando, nome, guardado, tempo, alvo, porMes, separar, cortes, livreAgora, m, meta, onAceitar, concluir, cancelar, falta }) {
+  const pronto = !falta && alvo > 0 && porMes > 0 && tempo.ate && tempo.falta > 0 && (!criando || separar > 0);
+  const itens = pronto ? [`${nome}: guardar ${m(porMes)} por mês até ${mesAno(tempo.ate)}, para chegar a ${m(alvo)}.`, criando ? `Separar ${m(separar)} do seu saldo agora, para começar.` : "Nenhum dinheiro sai da conta agora.", ...textoDosCortes(cortes, m), f.lembrete ? `Lembrete todo mês, a partir do dia ${f.dia}, até completar.` : "Sem lembrete mensal."] : [];
+  const fazer = async () => { f.feito.current = await onAceitar({ meta, nome, alvo, porMes, ate: tempo.ate, cortes, separar, lembrete: f.lembrete ? f.dia : null, pedido: f.pedido }); };
+  // A confirmação fecha sozinha depois do "✓ Pronto"; só então o formulário dá lugar ao cartão com o gráfico.
+  const aoAbrir = (aberta) => { if (!aberta && f.feito.current) return concluir(f.feito.current, `${nome}: ${criando ? "criada" : "plano salvo"}.${f.lembrete ? ` Lembrete todo mês, a partir do dia ${f.dia}.` : ""}`); f.aoAbrir(aberta); };
+  const oQueFalta = falta || (!alvo ? "Diga o valor que quer juntar." : tempo.falta === 0 ? (criando ? "O valor separado agora já completa tudo. Diminua o valor a separar." : "Já está completa. Parabéns!") : !porMes ? "Diga quanto pode guardar por mês." : !tempo.ate ? "Com esse valor levaria mais de 50 anos. Aumente o valor por mês." : criando && !separar ? "Diga quanto separar agora, para começar." : "");
+  return <>
+    {!f.confirmando && <>
+    {criando && livreAgora !== null && separar > Math.max(0, livreAgora) && <p className="mentor-alerta">O valor a separar agora passa do seu saldo livre, que é {m(Math.max(0, livreAgora))}.</p>}
+    {pronto ? <p className="mentor-frase" role="status">Guardando <strong>{m(porMes)} por mês</strong>, completa em <strong>{meses(tempo.meses)}</strong> ({mesAno(tempo.ate)}).</p> : <p role="status">{oQueFalta}</p>}
+    {guardado > 0 && !criando && <p>Já guardado: {m(guardado)}. Quando guardar mais, toque em Editar no cartão e some o valor.</p>}
+    <Lembrete quer={f.lembrete} mudar={f.setLembrete} dia={f.dia} />
     </>}
-    {p.estado === "sem-valor" && valor > 0 && <SemDados r={r} />}
+    <Aceitar aoAbrir={aoAbrir} rotulo={criando ? `Criar ${meta === null && ehReserva({ description: nome }) ? "reserva" : "meta"}` : "Salvar plano"} disabled={!pronto} itens={itens} fazer={fazer}><button type="button" onClick={cancelar}>Cancelar</button></Aceitar>
+  </>;
+}
+
+function FormMeta({ r: atual, hoje, livreAgora, espera, meta, hideValues, onAceitar, concluir, cancelar }) {
+  const m = emReais(hideValues), f = useFormulario({ r: atual, meta }), r = f.retrato;
+  const aceito = lerPlano(meta?.notes), [nome, setNome] = useState(meta?.description || ""), [ate, setAte] = useState(aceito?.ate > hoje ? aceito.ate : null);
+  const alvo = f.alvo === null ? centavos(meta?.goalTarget) : centavos(f.alvo), guardado = centavos(meta?.amount);
+  // Dois jeitos de dizer o plano: a data calcula o valor por mês, e o valor por mês calcula a data. Vale o último que a pessoa mexeu.
+  const data = ate || somaMeses(hoje, 12), prazo = distancia(hoje, data), pedido = f.mensal === null ? null : centavos(f.mensal);
+  const primeira = meta ? 0 : f.separar !== null ? centavos(f.separar) : Math.min(pedido ?? Math.ceil(alvo / (prazo + 1)), Math.max(0, livreAgora ?? 0), Math.max(0, alvo - 1));
+  const porMes = pedido ?? Math.ceil(Math.max(0, alvo - guardado - primeira) / prazo);
+  const tempo = tempoPara({ alvo, guardado: guardado + primeira, porMes, hoje }), p = caberNaSobra(r, meta?._id, porMes);
+  const chegada = pedido === null ? data : tempo.ate || "", opcoes = Array.from({ length: 60 }, (_, i) => somaMeses(hoje, i + 1));
+  return <Bloco selo={meta ? "PLANO DA META" : "CRIAR META"} parte="meta">
+    {!f.confirmando && <>
+      <div className="mentor-campos">
+        {meta ? <p className="mentor-frase"><strong>{meta.description}</strong></p> : <label>Nome da meta<input value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Ex: viagem, casa, carro" maxLength={160} /></label>}
+        <Dinheiro rotulo="Valor da meta" valor={f.alvo} sugerido={alvo} mudar={f.setAlvo} hideValues={hideValues} />
+        {!meta && <Dinheiro rotulo="Separar agora" valor={f.separar} sugerido={primeira} mudar={f.setSeparar} hideValues={hideValues} ajuda="Sai do saldo livre e vira o começo da meta." />}
+        <label>Até quando<select value={chegada} onChange={(event) => { setAte(event.target.value); f.setMensal(null); }}>{(chegada && !opcoes.includes(chegada) ? [...opcoes, chegada] : opcoes).map((chave) => <option key={chave} value={chave}>{mesAno(chave)}</option>)}{!chegada && <option value="">Sem previsão</option>}</select></label>
+        <Dinheiro rotulo="Quanto pode guardar por mês" valor={f.mensal} sugerido={porMes} mudar={f.setMensal} hideValues={hideValues} />
+      </div>
+      {alvo > 0 && porMes > 0 && <Cabe r={r} p={p} espera={espera} m={m} usar={(valor) => f.setMensal(decimal(valor))} />}
+    </>}
+    <Fim f={f} criando={!meta} nome={meta?.description || nome.trim()} falta={meta || nome.trim() ? "" : "Dê um nome para a meta."} {...{ guardado, tempo, alvo, porMes, livreAgora, m, onAceitar, concluir, cancelar }} meta={meta} separar={primeira} cortes={p.cortes} />
   </Bloco>;
 }
 
-function PlanoReserva({ r, minha, hideValues, onAceitar }) {
-  const m = emReais(hideValues);
-  const [alvo, setAlvo] = useState(null), [mensal, setMensal] = useState(null), [ajustando, setAjustando] = useState(false), [confirmando, setConfirmando] = useState(false);
-  const campo = useRef(null);
-  useEffect(() => { if (ajustando) campo.current?.querySelector("input")?.focus(); }, [ajustando]);
-  const gravado = planoDaReserva(r), aceito = lerPlano(gravado.meta?.notes), alvoGravado = centavos(gravado.meta?.goalTarget);
-  const p = planoDaReserva(r, { alvo: alvo === null ? alvoGravado : centavos(alvo), porMes: mensal === null ? aceito?.porMes : centavos(mensal) });
-  const separar = Math.max(0, Math.min(p.porMes || 0, r.saldoLivre)); // só na primeira vez: a meta nasce com o primeiro valor guardado
-  const mostraPlano = aceito && !ajustando && !confirmando && p.estado === "plano";
-  const dele = p.meta && !minha(p.meta);
+function FormReserva({ r: atual, hoje, livreAgora, espera, meta, hideValues, onAceitar, concluir, cancelar }) {
+  const m = emReais(hideValues), f = useFormulario({ r: atual, meta }), r = f.retrato;
+  const aceito = lerPlano(meta?.notes), base = r ? planoDaReserva(r) : {};
+  const alvo = f.alvo === null ? centavos(meta?.goalTarget) || base.sugerido || 0 : centavos(f.alvo), guardado = meta ? centavos(meta.amount) : 0;
+  const sugestao = r ? planoDaReserva(r, { alvo }).porMes || 0 : 0, porMes = f.mensal === null ? aceito?.porMes || sugestao : centavos(f.mensal);
+  const primeira = meta ? 0 : f.separar !== null ? centavos(f.separar) : Math.min(porMes, Math.max(0, livreAgora ?? 0), Math.max(0, alvo - 1));
+  const tempo = tempoPara({ alvo, guardado: guardado + primeira, porMes, hoje }), p = caberNaSobra(r, meta?._id, porMes);
   return <Bloco selo="RESERVA DE EMERGÊNCIA" parte="reserva">
-    {p.estado === "sem-essenciais" ? <p>Lance suas despesas essenciais do mês (moradia, mercado, transporte, saúde) para o mentor calcular a reserva.</p> : <>
-      <p className="mentor-frase">{p.estado === "pronta" ? <>Sua reserva está <strong>completa</strong>. Parabéns!</> : mostraPlano ? <><strong>Plano aceito:</strong> guardar {m(aceito.porMes)} por mês, até {mesAno(aceito.ate)}.</> : <>Sugestão: <strong>{m(p.sugerido)}</strong>, que são 6 meses das suas despesas essenciais (referência para renda estável).</>}</p>
-      <Conta linhas={[["Essenciais por mês", m(p.essenciais)], ["Já separado", m(p.guardado)], p.falta > 0 && ["Falta guardar", m(p.falta), true]]} />
-      <p className="mentor-sub">Uma etapa de cada vez</p>
-      <ul className="mentor-etapas">{p.etapas.map((etapa) => <li key={etapa.meses} className={p.etapa === etapa ? "atual" : undefined}><span>{meses(etapa.meses)}</span><span>{m(etapa.valor)}</span><Barra pct={etapa.pct} rotulo={`da etapa de ${meses(etapa.meses)}`} /><b>{etapa.pct}%</b></li>)}</ul>
-      {p.estado === "sem-dados" && <SemDados r={r} />}
-      {p.estado === "dividas" && <PrimeiroDividas r={r} />}
-      {p.estado === "sem-sobra" && <p>Hoje não há sobra livre para a reserva, nem com cortes.{r.livrePara(p.meta?._id).prometido > 0 ? " Ela já está prometida a outros planos." : ""}</p>}
-      {p.estado === "plano" && <>
-        {!mostraPlano && <p>{p.mesesSemCorte ? <>Guardando a sobra de {m(p.disponivel)} por mês, chega em <strong>{meses(p.mesesSemCorte)}</strong>.</> : "Sem cortar nada, não há sobra livre para a reserva."}{p.mesesComCorte && p.mesesComCorte !== p.mesesSemCorte ? <> Com os cortes sugeridos (mais {m(p.liberavel)}), em <strong>{meses(p.mesesComCorte)}</strong>.</> : null}</p>}
-        {(ajustando || (!hideValues && !mostraPlano)) && <div className="mentor-campos" ref={campo}>
-          <label>Valor da reserva<MoneyInput value={alvo ?? decimal(p.alvo)} onValue={setAlvo} /></label>
-          <label>Guardar por mês<MoneyInput value={mensal ?? decimal(p.porMes)} onValue={setMensal} /></label>
-        </div>}
-        {!mostraPlano && <>
-          <p>Com {m(p.porMes)} por mês, fica pronta em <strong>{mesAno(p.ate)}</strong>.</p>
-          <Cortes cortes={p.cortes} m={m} titulo="Para isso, corte aqui" />
-          {p.excede > 0 && <p className="mentor-alerta">Esse valor passa em {m(p.excede)} do que a sua sobra e os cortes alcançam. Diminua o valor por mês.</p>}
-          {dele ? <p>Esta reserva é da outra pessoa do casal: só quem criou pode mudar.</p> : !p.meta && !separar ? <p>Para começar, é preciso ter saldo livre agora. Assim que houver, aceite a sugestão aqui.</p> : null}
-        </>}
-        {mostraPlano || dele ? !dele && <div className="mentor-botoes"><button type="button" onClick={() => setAjustando(true)}>Ajustar</button></div>
-          : <Aceitar aoAbrir={setConfirmando} rotulo={alvo === null && mensal === null ? "Aceitar sugestão" : "Aceitar plano"} disabled={p.excede > 0 || (!p.meta && !separar)} itens={[`Reserva de ${m(p.alvo)}: guardar ${m(p.porMes)} por mês até ${mesAno(p.ate)}.`, p.meta ? "Nenhum dinheiro sai da conta agora." : `Separar ${m(separar)} do seu saldo agora, para começar.`, ...textoDosCortes(p.cortes, m)]} fazer={async () => { await onAceitar({ meta: p.meta, nome: "Reserva de emergência", alvo: p.alvo, porMes: p.porMes, ate: p.ate, cortes: p.cortes, separar }); setAjustando(false); setAlvo(null); setMensal(null); }}>{!ajustando && <button type="button" onClick={() => setAjustando(true)}>Ajustar</button>}</Aceitar>}
-      </>}
+    {!f.confirmando && <>
+      {base.sugerido ? <p className="mentor-frase">Sugestão: <strong>{m(base.sugerido)}</strong>, que são 6 meses das suas despesas essenciais ({m(base.essenciais)} por mês).</p> : r && <p>Lance suas despesas essenciais do mês (moradia, mercado, transporte, saúde) para o mentor sugerir o valor. Se já souber, preencha abaixo.</p>}
+      <div className="mentor-campos">
+        <Dinheiro rotulo="Quanto guardar no total" valor={f.alvo} sugerido={alvo} mudar={f.setAlvo} hideValues={hideValues} />
+        <Dinheiro rotulo="Quanto pode guardar por mês" valor={f.mensal} sugerido={porMes} mudar={f.setMensal} hideValues={hideValues} />
+        {!meta && <Dinheiro rotulo="Separar agora" valor={f.separar} sugerido={primeira} mudar={f.setSeparar} hideValues={hideValues} ajuda="Sai do saldo livre e vira o começo da reserva." />}
+      </div>
+      <Cabe r={r} p={p} espera={espera} m={m} usar={(valor) => f.setMensal(decimal(valor))} />
+      {base.etapas && <><p className="mentor-sub">O plano, uma etapa de cada vez</p>
+        <ul className="mentor-etapas">{base.etapas.map((etapa) => { const chega = tempoPara({ alvo: etapa.valor, guardado: guardado + primeira, porMes, hoje }); return <li key={etapa.meses} className={base.etapa === etapa ? "atual" : undefined}><span>{meses(etapa.meses)} de despesas</span><span>{m(etapa.valor)}</span><small>{!chega.falta ? "Completa" : chega.ate ? `Chega em ${mesAno(chega.ate)}` : "Sem previsão"}</small></li>; })}</ul></>}
     </>}
+    <Fim f={f} criando={!meta} nome={meta?.description || "Reserva de emergência"} {...{ guardado, tempo, alvo, porMes, livreAgora, m, onAceitar, concluir, cancelar }} meta={meta} separar={primeira} cortes={p.cortes} />
   </Bloco>;
 }
 

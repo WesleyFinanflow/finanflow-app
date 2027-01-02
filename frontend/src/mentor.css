@@ -63,3 +63,45 @@ html body #root .mentor-aulas > h2:not(#_):not(#__) { font-size: var(--t3) !impo
 html body #root .mentor-aulas-grade:not(#_) { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
 html body #root .mentor-aulas .mentor:not(#_):not(#__) { margin: 0; }
 html body #root .mentor-aulas .mentor h3:not(#_):not(#__) { font-weight: 800; }
+
+/* os dois botões de cara */
+html body #root .mentor-metas:not(#_) { outline: none; scroll-margin-top: 96px; }
+html body #root .mentor-inicio:not(#_) { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+html body #root .mentor-inicio button:not(#_):not(#__) { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 280px; min-height: 56px; padding: 8px 16px; border-radius: 16px !important; border: 1.5px solid #D1A64B !important; background: #0F1B4D !important; color: #F2D9A3 !important; font-size: var(--t2) !important; font-weight: 800; box-shadow: none !important; cursor: pointer; }
+html body #root .mentor-inicio button svg:not(#_):not(#__) { color: #F2D9A3 !important; flex: none; }
+html body #root .goal-card:not(#_) { scroll-margin-top: 96px; }
+html body #root .mentor-feito:not(#_):not(#__) { margin: 0 0 8px; color: #14693A !important; font-size: var(--t2) !important; font-weight: 700; }
+html body #root .mentor .mentor-campos label:not(#_):not(#__) { align-content: start; }
+html body #root .mentor small:not(#_):not(#__) { color: var(--m-apoio) !important; font-size: var(--t1) !important; font-weight: 400; }
+html body #root .mentor .mentor-etapas li small:not(#_):not(#__) { grid-column: 1 / -1; }
+html body #root .mentor .mentor-lembrete:not(#_) { display: grid; gap: 4px; min-width: 0; margin: 8px 0 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--m-linha); }
+html body #root .mentor .mentor-lembrete legend:not(#_):not(#__) { float: left; width: 100%; padding: 0; color: var(--m-texto) !important; font-size: var(--t2) !important; font-weight: 800; }
+html body #root .mentor .mentor-lembrete button[aria-pressed="true"]:not(#_):not(#__):not(#___) { background: #0F1B4D !important; color: #F2D9A3 !important; border-color: #D1A64B !important; }
+
+/* evolução da meta, dentro do cartão dela */
+html body #root .goal-card .meta-grafico:not(#_):not(#__) { grid-column: 1 / -1; display: grid; gap: 8px; margin: 8px 0 0; padding: 16px; min-width: 0; background: #F8F5EC; border-radius: 16px; }
+html body #root .goal-card .meta-grafico :is(figcaption, div, p, span, strong, b, summary, li):not(#_):not(#__) { color: #0F1B4D !important; font-size: var(--t1) !important; margin: 0; }
+html body #root .goal-card .meta-grafico strong:not(#_):not(#__):not(#___) { font-size: var(--t2) !important; }
+html body #root .goal-card .meta-grafico :is(figcaption, .meta-eixo, li):not(#_) { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+html body #root .goal-card .meta-tela:not(#_) { position: relative; height: 136px; margin: 8px !important; }
+html body #root .goal-card .meta-tela svg:not(#_) { display: block; width: 100%; height: 100%; overflow: visible; }
+html body #root .goal-card .meta-tela :is(line, path):not(#_) { fill: none; stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+html body #root .goal-card .meta-tela .grade:not(#_) { stroke: #E4DCC6; stroke-width: 1px; }
+html body #root .goal-card .meta-tela .alvo:not(#_) { stroke: #0F1B4D; stroke-width: 1px; opacity: .45; }
+html body #root .goal-card .meta-tela .guardado:not(#_) { stroke: #1FA85A; stroke-width: 3px; }
+html body #root .goal-card .meta-tela .plano:not(#_) { stroke: #A87C1F; stroke-dasharray: 6 6; }
+html body #root .goal-card .meta-tela .area:not(#_) { fill: rgba(31, 168, 90, .16); stroke: none; }
+html body #root .goal-card .meta-tela i:not(#_) { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #1FA85A; border: 2px solid #F8F5EC; box-sizing: content-box; transform: translate(-50%, -50%); }
+html body #root .goal-card .meta-tela i.agora:not(#_) { width: 12px; height: 12px; }
+html body #root .goal-card .meta-tela i.chegada:not(#_) { background: #A87C1F; }
+html body #root .goal-card .meta-legenda:not(#_) { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+html body #root .goal-card .meta-legenda span:not(#_) { display: inline-flex; align-items: center; gap: 8px; }
+html body #root .goal-card .meta-legenda span:not(#_)::before { content: ""; width: 16px; border-top: 3px solid #1FA85A; }
+html body #root .goal-card .meta-legenda .l-plano:not(#_)::before { border-top: 2px dashed #A87C1F; }
+html body #root .goal-card .meta-grafico summary:not(#_) { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 700; text-decoration: underline; }
+html body #root .goal-card .meta-grafico ul:not(#_) { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+html body #root .goal-card .goal-actions .goal-plan:not(#_) { grid-column: 1 / -1; }
+html body #root:has(.hero-home) .main-content.main-content .goal-card.goal-card:has(.meta-grafico):not(#_) { grid-template-areas: "icon name name" "icon bar bar" "icon saved pct" "grafico grafico grafico" "actions actions actions" !important; }
+html body #root .goal-card .meta-grafico.meta-grafico:not(#_):not(#__) { grid-area: grafico; margin: 8px 0; }
+html body #root .mentor-metas .mentor-campos.mentor-campos:not(#_) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+html body #root .mentor-inicio button svg *:not(#_):not(#__) { stroke: currentColor !important; fill: none !important; }

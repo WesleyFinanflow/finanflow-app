@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { avisosDeLimite, ehReserva, essencial, cortavel, lerPlano, mesesDasDividas, noVermelho, ordemDasDividas, planoDaMeta, planoDaReserva, planoDasDividas, proximoPasso, retrato, somaMeses, textoDoPlano, valorParaQuitar, vereditoDaCompra } from "./mentor.js";
+import { avisosDeLimite, caberNaSobra, ehReserva, evolucaoDaMeta, lerGuardado, lerLembrete, montarNotas, tempoPara, essencial, cortavel, lerPlano, mesesDasDividas, noVermelho, ordemDasDividas, planoDaReserva, planoDasDividas, proximoPasso, retrato, somaMeses, textoDoPlano, valorParaQuitar, vereditoDaCompra } from "./mentor.js";
 import { analyzePurchase } from "./purchase-check.js";
+import { guardarNoMes } from "./due-notices.js";
 import { TELAS, travado } from "./plano.js";
 import { EDUCACAO } from "./mentor-educacao.js";
 import { simulate } from "../../backend/src/debt-engine.js";
@@ -31,7 +32,7 @@ test("sem dado suficiente não inventa: diz o que falta e não dá número nem v
   assert.deepEqual([vazio.suficiente, vazio.falta, vazio.livre], [false, ["receitas", "despesas"], 0]);
   const soReceita = r({ transactions: [lanca("receita", 4000, "Salário")] });
   assert.deepEqual(soReceita.falta, ["despesas"]);
-  assert.equal(planoDaMeta(soReceita, { alvo: 100000, guardado: 0, ate: "2027-06" }).estado, "sem-dados");
+  assert.deepEqual(caberNaSobra(soReceita, null, 10000), { cortes: [], excede: 0, possivel: 0 });
   assert.equal(planoDaReserva(soReceita).estado, "sem-essenciais");
   assert.equal(vereditoDaCompra(soReceita, { total: 100 }).veredito, null);
   assert.equal(proximoPasso(soReceita).passo, "sem-dados");
@@ -51,15 +52,56 @@ test("cortes: fast-food de 320 para 200 libera 120; gasto pequeno e limite já a
   assert.equal(aceito.aceitos, 12000);
   assert.deepEqual(r({ transactions: [...mesModelo().slice(0, 2), lanca("despesa", 40, "Lazer")] }).cortes, []);
 });
-test("plano da meta: cabe, aperta com corte, não chega na data e pronta", () => {
-  const cabe = planoDaMeta(r(), { alvo: 300000, guardado: 0, ate: "2027-07" });
-  assert.deepEqual([cabe.estado, cabe.porMes, cabe.cortes.length, cabe.semCortar], ["cabe", 50000, 0, "2027-07"]);
-  const aperta = planoDaMeta(r(), { alvo: 360000, guardado: 0, ate: "2027-07" });
-  assert.deepEqual([aperta.estado, aperta.porMes, aperta.aperta, aperta.cortes.map((c) => c.nome), aperta.semCortar], ["aperta", 60000, 10000, ["Fast-food"], "2027-09"]);
-  const longe = planoDaMeta(r(), { alvo: 1000000, guardado: 0, ate: "2027-03" });
-  assert.deepEqual([longe.estado, longe.porMes, longe.ate], ["nao-chega", 69000, somaMeses("2027-01", 15)]);
-  assert.equal(planoDaMeta(r(), { alvo: 1000, guardado: 1000, ate: "2027-03" }).estado, "pronta");
-  assert.equal(planoDaMeta(r(), { alvo: 0, guardado: 1000, ate: "2027-03" }).estado, "sem-valor");
+test("valor por mês contra a sobra: cabe, aperta com corte e passa do possível", () => {
+  const cabe = caberNaSobra(r(), null, 50000);
+  assert.deepEqual([cabe.livre, cabe.aperta, cabe.cortes.length, cabe.resta, cabe.excede], [50000, 0, 0, 0, 0]);
+  const aperta = caberNaSobra(r(), null, 60000);
+  assert.deepEqual([aperta.aperta, aperta.cortes.map((c) => c.nome), aperta.excede], [10000, ["Fast-food"], 0]);
+  const passa = caberNaSobra(r(), null, 500000);
+  assert.deepEqual([passa.possivel, passa.excede], [69000, 431000]);
+});
+test("tempo para completar: muda com o valor por mês e não inventa data longe demais", () => {
+  const conta = (porMes, guardado = 0) => tempoPara({ alvo: 1800000, guardado, porMes, hoje: "2027-01" });
+  assert.deepEqual(conta(100000), { falta: 1800000, meses: 18, ate: "2028-07" });
+  assert.deepEqual(conta(200000, 600000), { falta: 1200000, meses: 6, ate: "2027-07" });
+  assert.equal(conta(0).ate, null);
+  assert.equal(conta(1000).ate, null, "150 anos não vira data");
+  assert.deepEqual(conta(100, 1800000), { falta: 0, meses: 0, ate: null });
+});
+test("observação da meta: plano, lembrete e evolução convivem com o texto da pessoa", () => {
+  const plano = { porMes: 133000, ate: "2028-02" };
+  const um = montarNotas("Conta do banco azul", { plano, lembrete: 2, ponto: { mes: "2027-01", valor: 133000 } });
+  assert.deepEqual([lerPlano(um), lerLembrete(um), lerGuardado(um)], [plano, 2, [{ mes: "2027-01", valor: 133000 }]]);
+  assert.match(um, /Conta do banco azul/);
+  const dois = montarNotas(um, { ponto: { mes: "2027-02", valor: 266050 } });
+  assert.deepEqual([lerPlano(dois), lerLembrete(dois), lerGuardado(dois).map((x) => x.valor)], [plano, 2, [133000, 266050]]);
+  assert.deepEqual(lerGuardado(montarNotas(dois, { ponto: { mes: "2027-02", valor: 300000 } })).map((x) => x.valor), [133000, 300000], "o mesmo mês é trocado");
+  const sem = montarNotas(dois, { plano: { porMes: 50000, ate: "2029-01" }, lembrete: null });
+  assert.deepEqual([lerPlano(sem).porMes, lerLembrete(sem), (sem.match(/Plano do mentor/g) || []).length], [50000, null, 1]);
+  let cheia = montarNotas("x".repeat(400), { plano, lembrete: 28 });
+  for (let i = 0; i < 30; i += 1) cheia = montarNotas(cheia, { ponto: { mes: somaMeses("2027-01", i), valor: 100000000 + i } });
+  assert.ok(cheia.length <= 300, String(cheia.length));
+  let longa = montarNotas("", { plano, lembrete: 28 });
+  for (let i = 0; i < 30; i += 1) longa = montarNotas(longa, { ponto: { mes: somaMeses("2027-01", i), valor: 133000 * (i + 1) } });
+  assert.ok(longa.length <= 300 && lerGuardado(longa).length >= 8);
+  assert.equal(lerGuardado(longa).at(-1).mes, somaMeses("2027-01", 29), "ficam os meses mais recentes");
+});
+test("evolução: o mês de agora é o valor de verdade, e a previsão sai do plano", () => {
+  const notes = montarNotas("", { plano: { porMes: 10000, ate: "2027-12" }, ponto: { mes: "2026-12", valor: 20000 } });
+  const e = evolucaoDaMeta({ amount: 350, goalTarget: 1000, notes }, "2027-01");
+  assert.deepEqual(e.pontos, [{ mes: "2026-12", valor: 20000 }, { mes: "2027-01", valor: 35000 }]);
+  assert.equal(e.ate, "2027-08");
+  const simples = evolucaoDaMeta({ amount: 350, goalTarget: 1000 }, "2027-01");
+  assert.deepEqual([simples.pontos.length, simples.ate, simples.fim], [1, null, "2027-01"]);
+});
+test("lembrete mensal: do dia escolhido em diante, só enquanto falta guardar no mês", () => {
+  const notes = montarNotas("", { plano: { porMes: 10000, ate: "2027-12" }, lembrete: 5, ponto: { mes: "2027-01", valor: 20000 } });
+  const meta = { type: "meta", status: "pago", amount: 200, goalTarget: 1000, notes };
+  assert.equal(guardarNoMes(meta, "2027-01-20"), false, "já guardou neste mês");
+  assert.deepEqual(["2027-02-04", "2027-02-05", "2027-02-28"].map((dia) => guardarNoMes(meta, dia)), [false, true, true]);
+  assert.equal(guardarNoMes({ ...meta, amount: 1000 }, "2027-02-05"), false, "completa");
+  assert.equal(guardarNoMes({ ...meta, notes: montarNotas(notes, { lembrete: null }) }, "2027-02-05"), false, "sem lembrete");
+  for (const item of [{ type: "meta", status: "pago" }, { type: "despesa", notes }]) assert.equal(guardarNoMes(item, "2027-02-05"), false);
 });
 test("a mesma sobra nunca é prometida duas vezes", () => {
   const viagem = lanca("meta", 100, "Planejamento", today, { description: "Viagem", goalTarget: 3000, notes: textoDoPlano(40000, "2027-09") });
@@ -71,7 +113,7 @@ test("a mesma sobra nunca é prometida duas vezes", () => {
   const compra = r({ plans: [{ total: 1200, monthlyLimit: 300, createdAt: "2026-12-10" }, { total: 600, monthlyLimit: 300, createdAt: "2026-01-10" }] });
   assert.equal(compra.livre, 20000, "só a compra planejada ainda em andamento conta");
   const comDivida = r({ dividas: { debts: [divida()], userPayment: null } });
-  assert.deepEqual([comDivida.livre, planoDaReserva(comDivida).estado, planoDaMeta(comDivida, { alvo: 1000, guardado: 0, ate: "2027-05" }).estado], [0, "dividas", "dividas"]);
+  assert.deepEqual([comDivida.livre, planoDaReserva(comDivida).estado, caberNaSobra(comDivida, null, 100).possivel], [0, "dividas", 0]);
   assert.equal(r({ dividas: { debts: [divida()], userPayment: 30000 } }).livre, 20000);
 });
 test("plano aceito fica escrito na meta e é lido de volta", () => {
@@ -154,6 +196,6 @@ test("saldo negativo sem dívida: a sobra vai para o saldo e não é prometida d
   assert.deepEqual(proximoPasso(r), { passo: "saldo", valor: 100000 });
   assert.equal(r.livre, 0);
   assert.equal(planoDaReserva(r).estado, "dividas");
-  assert.equal(planoDaMeta(r, { alvo: 100000, guardado: 0, ate: "2027-12" }).estado, "dividas");
+  assert.equal(caberNaSobra(r, null, 10000).possivel, 0);
   assert.equal(vereditoDaCompra(r, { total: 100 }).motivo, "dividas");
 });

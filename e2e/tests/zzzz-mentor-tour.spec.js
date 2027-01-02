@@ -39,7 +39,7 @@ async function dinheiro(campo, valor) { await campo.click(); for (let i = 0; i <
 async function conferir(page, info, alvo, nome) {
  const antes = page.viewportSize();
  const semBarras = await page.addStyleTag({ content: "header.topbar, nav, .mobile-nav { visibility: hidden !important; }" });
- await page.setViewportSize({ width: antes.width, height: 2600 });
+ await page.setViewportSize({ width: info.project.name === "mobile" ? 400 : 1280, height: 2600 });
  await alvo.scrollIntoViewIfNeeded();
  await page.waitForTimeout(400);
  const cortados = await alvo.evaluate((raiz) => [...raiz.querySelectorAll(".mentor, .mentor *")].filter((e) => e.clientWidth && getComputedStyle(e).display !== "inline" && !/^(INPUT|SELECT|svg)$/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1).map((e) => `${e.tagName}.${e.className}: ${e.textContent.slice(0, 40)}`));
@@ -48,6 +48,17 @@ async function conferir(page, info, alvo, nome) {
  for (const m of await alvo.locator(".mentor").all()) expect(await ilegiveis(m), `${nome}: letra difícil de ler`).toEqual([]);
  if (process.env.PRINTS_DIR) { fs.mkdirSync(process.env.PRINTS_DIR, { recursive: true }); await alvo.screenshot({ path: `${process.env.PRINTS_DIR}/${info.project.name === "mobile" ? "celular" : "pc"}-${nome}.png` }); }
  await semBarras.evaluate((e) => e.remove());
+ await page.setViewportSize(antes);
+}
+
+// A tela como a pessoa vê, no tamanho do aparelho (400 e 1280).
+async function tela(page, info, nome) {
+ if (!process.env.PRINTS_DIR) return;
+ const antes = page.viewportSize(), cel = info.project.name === "mobile";
+ await page.setViewportSize(cel ? { width: 400, height: 860 } : { width: 1280, height: 800 });
+ await page.waitForTimeout(600);
+ fs.mkdirSync(process.env.PRINTS_DIR, { recursive: true });
+ await page.screenshot({ path: `${process.env.PRINTS_DIR}/${cel ? "celular" : "pc"}-${nome}.png` });
  await page.setViewportSize(antes);
 }
 
@@ -60,9 +71,11 @@ test("mentor: plano da meta com cortes, limites, resumo e olho", async ({ page, 
  expect((await call(page.request, rota(eu, "category-limits"), { category: "Transporte", limit: 310 }, "PUT")).status).toBe(200);
  await planejar(page, info);
  const meta = bloco(page, "PLANO DA META"), metas = page.locator("#metas-reservas"), limites = page.locator(".category-limits");
- await expect(meta).toContainText(nbsp("aperta R$ 170,00 por mês"));
- await expect(meta).toContainText(nbsp("Fast-food: de R$ 320,00 para R$ 200,00 (libera R$ 120,00)"));
- await expect(meta).toContainText("Sem cortar nada, fica pronta em");
+ // De cara: a meta que já existe mostra só o progresso; nenhum plano nem valor sugerido.
+ const viagem = page.locator(".goal-card", { hasText: "Viagem" });
+ await expect(viagem).toContainText("5%");
+ await expect(page.locator(".mentor-inicio button")).toHaveText(["Criar meta", "Criar reserva de emergência"]);
+ await expect(metas.locator(".mentor")).toHaveCount(0);
  await expect(page.locator("#plano-dividas"), "fora do vermelho não existe parte de dívidas").toHaveCount(0);
  await expect(page.getByText(/sair das dívidas|Plano para sair/i)).toHaveCount(0);
  // Resumo: a sobra aparece uma vez só, com os números lançados.
@@ -72,20 +85,26 @@ test("mentor: plano da meta com cortes, limites, resumo e olho", async ({ page, 
  // Limites: sugestão, total liberado e aviso de perto do limite.
  await expect(bloco(page, "LIMITES SUGERIDOS")).toContainText(nbsp("Total liberado por mêsR$ 250,00"));
  await expect(bloco(page, "aviso de Transporte")).toContainText(nbsp("já usou 97% do limite. Gaste no máximo R$ 10,00"));
- await conferir(page, info, metas, "mentor-1-meta");
  await conferir(page, info, limites, "mentor-4-limites");
  await conferir(page, info, page.locator("section", { has: resumo }).last(), "mentor-5-resumo");
  // Aceitar: nada grava antes do Confirmar; com erro, a mensagem aparece e dá para repetir.
  const escritas = [];
  page.on("request", (r) => { if (new URL(r.url()).pathname.startsWith("/api/") && r.method() !== "GET") escritas.push(r.method()); });
- await meta.getByRole("button", { name: "Aceitar plano" }).click();
+ // O plano só aparece quando a pessoa pede, no cartão da meta.
+ await viagem.getByRole("button", { name: "Montar plano" }).click();
+ await expect(meta).toContainText(nbsp("Guardando R$ 1.500,00 por mês, completa em 12 meses"));
+ await expect(meta).toContainText(nbsp("ApertaR$ 170,00"));
+ await expect(meta).toContainText(nbsp("Fast-food: de R$ 320,00 para R$ 200,00 (libera R$ 120,00)"));
+ await conferir(page, info, metas, "mentor-1-meta");
+ await meta.getByRole("button", { name: "Salvar plano" }).click();
  const confirma = meta.getByRole("group", { name: "Confirmar com o mentor" });
  await expect(confirma).toContainText(nbsp("Limite de Fast-food passa a R$ 200,00 por mês."));
  expect(escritas).toEqual([]);
- await v.falha("Mentor · Aceitar plano da meta", confirma.getByRole("button", { name: "Confirmar" }), { url: /\/transactions\/[a-f0-9]+$/, metodo: "PUT" });
- await v.aciona("Mentor · Aceitar plano da meta", confirma.getByRole("button", { name: "Confirmar" }), { url: /\/transactions\/[a-f0-9]+$/, metodo: "PUT", enquanto: () => expect(confirma.getByRole("button", { name: "Voltar" }), "não dá para fechar no meio do salvamento").toBeDisabled() });
- await expect(meta).toContainText("Plano aceito:");
- await expect(page.locator(".goal-card", { hasText: "Viagem" })).toContainText(nbsp("Plano: R$ 1.500,00 por mês até"));
+ await v.falha("Mentor · Salvar plano da meta", confirma.getByRole("button", { name: "Confirmar" }), { url: /\/transactions\/[a-f0-9]+$/, metodo: "PUT" });
+ await v.aciona("Mentor · Salvar plano da meta", confirma.getByRole("button", { name: "Confirmar" }), { url: /\/transactions\/[a-f0-9]+$/, metodo: "PUT", enquanto: () => expect(confirma.getByRole("button", { name: "Voltar" }), "não dá para fechar no meio do salvamento").toBeDisabled() });
+ await expect(meta, "o formulário dá lugar ao cartão").toHaveCount(0);
+ await expect(viagem.locator(".meta-grafico")).toBeVisible();
+ await expect(viagem).toContainText(nbsp("Plano: R$ 1.500,00 por mês até"));
  await expect(bloco(page, "aviso de Fast-food")).toContainText(nbsp("passou R$ 120,00 do limite"));
  const gravados = (await call(page.request, rota(eu, "category-limits"))).body.limits;
  expect(Object.fromEntries(gravados.map((l) => [l.category, l.limit]))).toEqual({ Transporte: 310, "Fast-food": 200, Lazer: 160 });
@@ -99,11 +118,14 @@ test("mentor: plano da meta com cortes, limites, resumo e olho", async ({ page, 
  // O plano fica na conta: vale depois de recarregar.
  await page.reload();
  await abrirPlanejamento(page, info);
- await expect(meta).toContainText("Plano aceito:");
- // Olho fechado: nenhum valor no mentor.
+ await expect(viagem).toContainText("Plano:");
+ // Olho fechado: nenhum valor no mentor, no gráfico nem nos campos.
  await page.getByRole("button", { name: "Ocultar valores" }).first().click();
+ await viagem.getByRole("button", { name: "Ajustar plano" }).click();
  await expect(meta).toContainText("••••");
- for (const texto of await page.locator(".mentor").allInnerTexts()) expect(texto).not.toMatch(/R\$\s?-?\d/);
+ for (const campo of await meta.locator("[data-money-input]").all()) await expect(campo).toHaveValue("");
+ expect(await viagem.locator(".meta-tela").getAttribute("aria-label")).not.toMatch(/R\$\s?\d/);
+ for (const texto of await page.locator(".mentor, .meta-grafico").allInnerTexts()) expect(texto).not.toMatch(/R\$\s?-?\d/);
 });
 
 test("mentor: reserva em etapas e Posso comprar nos três casos", async ({ page, context }, info) => {
@@ -137,16 +159,65 @@ test("mentor: reserva em etapas e Posso comprar nos três casos", async ({ page,
  expect(escritas, "analisar e fechar não grava nada").toEqual([]);
  page.off("request", anota);
  // Reserva: 6 × 3.000, etapas e aceite com efeito na lista de metas.
- const reserva = bloco(page, "RESERVA DE EMERGÊNCIA");
+ const reserva = bloco(page, "RESERVA DE EMERGÊNCIA"), metas = page.locator("#metas-reservas");
+ await expect(metas).not.toContainText(nbsp("18.000,00"));
+ await page.evaluate(() => window.scrollTo(0, 0));
+ await tela(page, info, "mentor-0-de-cara");
+ await page.getByRole("button", { name: "Criar reserva de emergência" }).click();
  await expect(reserva).toContainText(nbsp("Sugestão: R$ 18.000,00"));
- await expect(reserva).toContainText("Uma etapa de cada vez");
- await expect(reserva).toContainText("14 meses");
- await conferir(page, info, page.locator("#metas-reservas"), "mentor-2-reserva");
- await reserva.getByRole("button", { name: "Aceitar sugestão" }).click();
- await v.aciona("Mentor · Aceitar reserva", reserva.getByRole("button", { name: "Confirmar" }), { url: /\/transactions$/ });
+ const mensal = reserva.getByLabel("Quanto pode guardar por mês");
+ await expect(mensal).toHaveValue(/1\.330,00/);
+ await expect(reserva).toContainText("completa em 13 meses");
+ await tela(page, info, "mentor-2-reserva-tela");
+ // Recalcula enquanto digita, e avisa quando passa da sobra e dos cortes.
+ await dinheiro(mensal, 3000);
+ await expect(reserva).toContainText("completa em 5 meses");
+ await expect(reserva.locator(".mentor-alerta")).toContainText("do que a sua sobra e os cortes alcançam");
+ await reserva.getByRole("button", { name: /^Usar o possível/ }).click();
+ await expect(mensal).toHaveValue(/1\.580,00/);
+ await dinheiro(mensal, 1000);
+ await expect(reserva).toContainText("completa em 17 meses");
+ // Lembrete: a resposta aparece na hora.
+ await reserva.getByRole("button", { name: "Não", exact: true }).click();
+ await expect(reserva).toContainText("Tudo bem: sem lembrete.");
+ await reserva.getByRole("button", { name: "Sim", exact: true }).click();
+ await expect(reserva.getByRole("button", { name: "Sim", exact: true })).toHaveAttribute("aria-pressed", "true");
+ await expect(reserva).toContainText("Combinado: o aviso aparece ao abrir o app");
+ await conferir(page, info, metas, "mentor-2-reserva");
+ const antes = [];
+ page.on("request", (r) => { if (/\/transactions$/.test(new URL(r.url()).pathname) && r.method() === "POST") antes.push(1); });
+ await reserva.getByRole("button", { name: "Criar reserva", exact: true }).click();
+ await expect(reserva.getByRole("group", { name: "Confirmar com o mentor" })).toContainText("Lembrete todo mês");
+ expect(antes, "nada gravado antes do Confirmar").toEqual([]);
+ await v.falha("Mentor · Criar reserva", reserva.getByRole("button", { name: "Confirmar" }), { url: /\/transactions$/ });
+ await v.aciona("Mentor · Criar reserva", reserva.getByRole("button", { name: "Confirmar" }), { url: /\/transactions$/ });
  const cartao = page.locator(".goal-card", { hasText: "Reserva de emergência" });
- await expect(cartao).toContainText(nbsp("Plano: R$ 1.330,00 por mês"));
- await expect(reserva).toContainText("Plano aceito:");
+ await expect(cartao).toContainText(nbsp("Plano: R$ 1.000,00 por mês"));
+ await expect(cartao.locator(".meta-grafico")).toContainText("No ritmo do plano, completa em");
+ await expect(cartao).toContainText("Lembrete todo mês, a partir do dia");
+ await expect(page.locator(".mentor-feito")).toContainText("Reserva de emergência: criada.");
+ await expect(page.locator(".mentor-feito"), "a confirmação fica à vista").toBeInViewport();
+ await expect(reserva).toHaveCount(0);
+ await conferir(page, info, metas, "mentor-2-reserva-criada");
+ // Meta: a data calcula o valor por mês e o valor por mês calcula a data.
+ await page.getByRole("button", { name: "Criar meta", exact: true }).click();
+ const meta = bloco(page, "CRIAR META");
+ await expect(meta.getByRole("button", { name: "Criar meta", exact: true })).toBeDisabled();
+ await meta.getByLabel("Nome da meta").fill("Casa na praia");
+ await dinheiro(meta.getByLabel("Valor da meta"), 3900);
+ await expect(meta.getByLabel("Quanto pode guardar por mês")).toHaveValue(/300,00/);
+ await expect(meta).toContainText("completa em 12 meses");
+ await meta.getByLabel("Até quando").selectOption(mesMais(6));
+ await expect(meta).toContainText("completa em 6 meses");
+ await dinheiro(meta.getByLabel("Quanto pode guardar por mês"), 330);
+ await expect(meta).toContainText("completa em 11 meses");
+ await expect(meta.getByLabel("Até quando")).toHaveValue(mesMais(11));
+ await conferir(page, info, metas, "mentor-1-criar-meta");
+ await meta.getByRole("button", { name: "Criar meta", exact: true }).click();
+ await v.aciona("Mentor · Criar meta", meta.getByRole("button", { name: "Confirmar" }), { url: /\/transactions$/ });
+ const casa = page.locator(".goal-card", { hasText: "Casa na praia" });
+ await expect(casa).toContainText(nbsp("Plano: R$ 330,00 por mês"));
+ await expect(casa, "sem resposta, sem lembrete").not.toContainText("Lembrete todo mês");
  // A mesma sobra não é prometida de novo: com ela toda na reserva, a compra não cabe mais.
  await analisar("Televisão", 2400, 12);
  await expect(bloco(page, "AGORA NÃO")).toBeVisible();
@@ -187,7 +258,9 @@ test("mentor: Guardar pra comprar vira meta sem digitar de novo; dívidas só no
  const dividas = bloco(page, "SAIR DO VERMELHO");
  await expect(dividas).toContainText(nbsp("Total em dívidasR$ 7.000,00"));
  await expect(dividas.locator(".mentor-fila li")).toHaveText([/Cartão antigo.*12% ao mês/, /Empréstimo.*2% ao mês/]);
+ await cartao.getByRole("button", { name: "Ajustar plano" }).click();
  await expect(bloco(page, "PLANO DA META")).toContainText("Primeiro as dívidas");
+ await bloco(page, "PLANO DA META").getByRole("button", { name: "Cancelar" }).click();
  await expect(bloco(page, "RESUMO DO MÊS")).toContainText("nas dívidas");
  await conferir(page, info, page.locator("#plano-dividas"), "mentor-6-dividas");
  // Valor e prazo editáveis: o prazo pedido recalcula o valor.
@@ -201,12 +274,44 @@ test("mentor: Guardar pra comprar vira meta sem digitar de novo; dívidas só no
  await expect(page.locator(".dp-dialog")).toBeVisible();
 });
 
+test("mentor: lembrete mensal no Início leva a guardar, e a evolução ganha o mês novo", async ({ page, context }, info) => {
+ const eu = await actor(info.project.name, "mentorvazio"), curto = (n) => mesMais(n).split("-").reverse().map((x) => x.slice(-2)).join("/");
+ await useActor(context, eu);
+ await lancar(page, eu, { type: "receita", category: "Salário", description: "Salário", amount: 3000 });
+ await lancar(page, eu, { type: "meta", category: "Planejamento", description: "Reserva de emergência", amount: 600, goalTarget: 6000, date: `${mesMais(-3)}-01`, notes: `Plano do mentor: guardar R$ 200,00 por mês até ${mesMais(27).split("-").reverse().join("/")}. Lembrete mensal: dia 01. Guardado: ${curto(-3)} R$ 200,00; ${curto(-2)} R$ 400,00; ${curto(-1)} R$ 600,00.` });
+ await page.goto("/");
+ const aviso = page.getByRole("complementary", { name: "Lembretes de vencimento" });
+ await expect(aviso).toContainText("Hora de guardar");
+ await expect(aviso).toContainText(nbsp("R$ 200,00"));
+ await expect(page.locator(".hero").first()).toBeVisible();
+ await page.waitForTimeout(process.env.PRINTS_DIR ? 2500 : 0);
+ await tela(page, info, "mentor-9-lembrete-no-inicio");
+ await aviso.getByRole("button", { name: "Guardar agora" }).click();
+ const form = page.locator(".goal-form");
+ await expect(form.getByLabel("Total guardado")).toHaveValue(/800,00/);
+ await form.getByRole("button", { name: "Salvar alteração" }).click();
+ const cartao = page.locator(".goal-card", { hasText: "Reserva de emergência" });
+ await expect(form).toHaveCount(0);
+ await expect(cartao.locator(".meta-tela i:not(.chegada)"), "três meses anotados e o de agora").toHaveCount(4);
+ await cartao.getByText("Ver mês a mês").click();
+ await expect(cartao.locator(".meta-grafico li")).toHaveCount(4);
+ await conferir(page, info, page.locator("#metas-reservas"), "mentor-2-reserva-evolucao");
+ await page.reload();
+ await expect(page.locator(".hero").first()).toBeVisible();
+ await expect(page.getByRole("button", { name: "Guardar agora" }), "guardou no mês, o aviso some").toHaveCount(0);
+ // Deixa a conta como estava para o próximo teste.
+ for (const item of (await call(page.request, rota(eu, "transactions"))).body.transactions) await call(page.request, rota(eu, `transactions/${item._id}`), {}, "DELETE");
+});
+
 test("mentor: sem dados não inventa; saldo negativo abre a parte de dívidas", async ({ page, context }, info) => {
  const eu = await actor(info.project.name, "mentorvazio");
  await useActor(context, eu);
  await lancar(page, eu, { type: "meta", category: "Planejamento", description: "Curso", amount: 10, goalTarget: 900 });
  await planejar(page, info);
- await expect(bloco(page, "PLANO DA META")).toContainText("Lance suas receitas e despesas do mês para o mentor calcular.");
+ await expect(page.locator(".mentor-inicio button")).toHaveCount(2);
+ await page.getByRole("button", { name: "Criar reserva de emergência" }).click();
+ await expect(bloco(page, "RESERVA DE EMERGÊNCIA")).toContainText("Lance suas receitas e despesas do mês para o mentor calcular.");
+ for (const campo of await bloco(page, "RESERVA DE EMERGÊNCIA").locator("[data-money-input]").all()) await expect(campo, "sem dado, sem número sugerido").toHaveValue("");
  await expect(bloco(page, "RESUMO DO MÊS")).toContainText("Lance suas receitas e despesas do mês");
  await expect(page.locator("#plano-dividas")).toHaveCount(0);
  await conferir(page, info, page.locator("#metas-reservas"), "mentor-7-sem-dados");

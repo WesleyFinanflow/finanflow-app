@@ -9,7 +9,7 @@ import { KeyRound, ArrowLeft, Mic, Mail, Plus, Ellipsis, ArrowDown, ArrowDownLef
 import { calculateSummary, calculateReportBalances, isMealTransaction } from "./finance.js";
 import { faturasAPagar } from "./fatura-core.js";
 import { changeForm, createTransactionForm, formSummary, localToday } from "./form-state.js";
-import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
+import { DEFAULT_REMINDER_DAYS, REMINDER_OPTIONS, digestText, dueNotices, guardarNoMes, alreadyNotifiedToday, markNotified, weekSummary, weekSummaryText } from "./due-notices.js";
 import { duplicateToForm, findLikelyDuplicate, lastTransaction, suggestFromHistory } from "./quick-entry.js";
 import { getCoupleMenuState } from "./space-menu.js";
 import { comOlho, MASK } from "./brl.js";
@@ -303,7 +303,7 @@ export default function App() {
   const faturas = useMemo(() => faturasAPagar(cards).map((item) => ({ ...item, reminderDays: [1, 0] })), [cards]);
   const dueEntries = useMemo(() => dueNotices([...transactions, ...faturas], today)
     .filter(({ item }) => item.type === "fatura" || activeMode === "couple" || String(item.createdBy || "") === String(user?.id || user?._id || "")), [transactions, faturas, user, activeMode]);
-  const dueTransactions = useMemo(() => dueEntries.map((entry) => entry.item), [dueEntries]);
+  const dueTransactions = useMemo(() => [...dueEntries.map((entry) => entry.item), ...transactions.filter((item) => guardarNoMes(item, today) && String(item.createdBy) === String(user?.id || user?._id))], [dueEntries, transactions, user]);
   const weekText = useMemo(() => weekSummaryText(weekSummary([...transactions.filter((item) => !item.cardId), ...faturas].filter((item) => item.type === "fatura" || activeMode === "couple" || String(item.createdBy || "") === String(user?.id || user?._id || "")), today), money), [transactions, faturas, user, activeMode]);
   // Notificação do aparelho: no máximo uma por dia, agrupada, e só se a pessoa já permitiu.
   useEffect(() => {
@@ -659,7 +659,7 @@ export default function App() {
     setActiveMenu("Lançamentos");
   }
 
-  async function saveGoal(event) {
+  async function saveGoal(event, notes) {
     event.preventDefault();
     const description = goalForm.description.trim();
     const amount = Number(goalForm.amount);
@@ -669,7 +669,7 @@ export default function App() {
     try {
       const existing = editingGoalId ? transactions.find((item) => item._id === editingGoalId) : null;
       const path = existing ? `/api/spaces/${activeSpaceId}/transactions/${existing._id}` : `/api/spaces/${activeSpaceId}/transactions`;
-      await api(path, { method: existing ? "PUT" : "POST", body: JSON.stringify({ type: "meta", description, amount, goalTarget: Number(goalForm.target) > 0 ? Number(goalForm.target) : undefined, notes: goalForm.notes || existing?.notes, date: existing?.date || today, category: "Planejamento", status: "pago", recurrence: "none", installmentCount: 1, accountId: existing?.accountId || null, responsibleName: firstName }) });
+      await api(path, { method: existing ? "PUT" : "POST", body: JSON.stringify({ type: "meta", description, amount, goalTarget: Number(goalForm.target) > 0 ? Number(goalForm.target) : undefined, notes, date: existing?.date || today, category: "Planejamento", status: "pago", recurrence: "none", installmentCount: 1, accountId: existing?.accountId || null, responsibleName: firstName }) });
       await loadSpaceData(activeSpaceId);
       flashSaved("goal");
       setMessage(existing ? "Meta atualizada." : "Dinheiro separado para o planejamento.");
@@ -1192,7 +1192,7 @@ export default function App() {
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
         {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={hasChoice && saldoComBotao && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && saldoComBotao ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} proprias={proprias} transactions={transactions} onNew={(type) => abrirForm({}, type)} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={() => setActiveMenu("Assistente")} onCoupleSpace={() => setActiveMenu("Casal")} />}
         {/* Na página (não flutua): nunca cobre o menu Novo, o Enviar nem outro botão. */}
-        {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder pagarFatura={(item) => abrirCartao({ cardId: item.cardId, mes: item.cardInvoice, pagar: true })} transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
+        {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder guardar={(item) => { goToMenu("Planejamento"); editGoal(item); }} pagarFatura={(item) => abrirCartao({ cardId: item.cardId, mes: item.cardInvoice, pagar: true })} transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
         {activeMenu === "Início" && <Inicio faturas={faturas} proprias={proprias} hideValues={hideValues} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos cards={cards} abrirCartao={abrirCartao} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} onSettle={setPayConfirm} cancelRecurrence={setRecurrenceToCancel} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && <Suspense fallback={<Esqueleto tipo="contas" rotulo="Carregando contas…" />}><ContasAbas key={menuTap} api={api} userId={user?.id || user?._id} spaceId={activeSpaceId} meuEspaco={individualSpace?._id} casal={activeMode === "couple"} multi={platformFeatures.multiconta === true} cards={cards} accounts={accounts} transactions={transactions} hideValues={hideValues} onToggleHide={toggleValuePrivacy} alvo={alvoCartao} bloqueio={travado(user, "cartoes") && bloqueio} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onComprar={(cardId) => abrirForm({ cardId, paymentMethod: "Cartão de crédito" })}>

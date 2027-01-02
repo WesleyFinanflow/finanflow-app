@@ -27,6 +27,12 @@ export function noticeFor(item, today) {
   return { days, kind: days === 0 ? "today" : days === 1 ? "tomorrow" : "soon" };
 }
 
+// Meta com "Lembrete mensal: dia DD" (o mentor escreve na observação): lembra desse dia até o fim do mês, enquanto nada foi guardado no mês e a meta não completou.
+export function guardarNoMes(item, today) {
+  const dia = item.type === "meta" && item.status === "pago" && /Lembrete mensal: dia (\d\d)/.exec(item.notes);
+  return Boolean(dia) && today.slice(8, 10) >= dia[1] && item.amount < item.goalTarget && !item.notes.includes(`${today.slice(5, 7)}/${today.slice(2, 4)} R$`);
+}
+
 export function noticeLabel({ days }) {
   if (days < 0) return days === -1 ? "Venceu ontem" : `Venceu há ${-days} dias`;
   if (days === 0) return "Vence hoje";
