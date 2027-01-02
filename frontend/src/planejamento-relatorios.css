@@ -208,3 +208,9 @@ html body #root .purchase-plan-aviso:not(#_){display:block;grid-column:1/-1;flex
 /* Seletor de periodo dos Relatorios bem visivel: e ele que manda na tela toda */
 html body #root:has(.reports-page) .reports-actions .dashboard-select > button { background: #F7ECD2 !important; font-weight: 800 !important; }
 html body #root .reports-page .report-empty-line { color: #43536B; margin: 8px 0 0; }
+
+/* Celular: no Planejamento o topo encolhido ganha o fundo da página. Transparente, o título e o texto passavam por trás do logo e dos botões e pareciam cortados. */
+@media (max-width: 720px) {
+  html.ff-topo-mini body #root:has(.plan-month) .sidebar:not(#_):not(#__):not(#___) { background: linear-gradient(180deg, #F8F5EE 78%, rgba(248, 245, 238, 0)) !important; }
+  #metas-reservas, #planejar-compra, #plano-dividas { scroll-margin-top: 64px; } /* os atalhos param abaixo do topo fixo */
+}

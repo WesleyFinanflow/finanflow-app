@@ -43,7 +43,7 @@ test("Configurações e Perfil: telas novas", async ({ page, context }, info) =>
  await page.goto("/");
  await abrirMenu(page, "Configurações");
  await expect(page.getByRole("button", { name: /^Espaço do casal: / })).toBeVisible();
- await expect(page.getByRole("button", { name: /^Tour/ })).toBeVisible();
+ await expect(page.getByRole("button", { name: /^Ver o tour/ })).toBeVisible();
  await conferirNavegacao(page, info, "Configurações");
  await expect(page.getByRole("button", { name: /^Espaço do casal: desligado/ })).toBeVisible();
  await shot(page, info, "1-configuracoes");

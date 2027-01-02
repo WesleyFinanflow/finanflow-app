@@ -4,11 +4,12 @@ import { actor, base, useActor } from "../financial-fixtures.js";
 // Perfil = quem eu sou. Configurações = como o app funciona. Cada função num lugar só (prints só com PRINTS_DIR).
 const dir = process.env.PRINTS_DIR, senha = "Browser-test-only-947!";
 const GRUPOS = {
+ "Como usar o app": ["Ver o tour", "Manual do FinanFlow"],
  "Segurança": ["Senha e biometria"],
  "Casal, assistente e proteção": ["Espaço do casal", "Conectar meu assistente", "Proteção financeira"],
  "Histórico e Lixeira": ["Histórico", "Lixeira"],
  "Avisos": ["Relatórios inteligentes", "Lembretes de vencimento"],
- "Aplicativo": ["Instalar na tela inicial", "Tour", "Manual", "Fale conosco"],
+ "Aplicativo": ["Instalar na tela inicial", "Fale conosco"],
  "Dados e conta": ["Exportar dados", "Termos de uso", "Política de Privacidade", "Zerar dados financeiros", "Apagar conta"],
 };
 async function print(page, info, nome, inteira = true) {
@@ -68,7 +69,7 @@ test("Configurações: todas as funções, uma vez cada, no grupo certo e com o 
  await expect(tela.getByText(/^(Sair da conta|Editar perfil|Seu ID único|Segundo fator)$/)).toHaveCount(0);
  await print(page, info, "configuracoes");
  const linha = (nome) => tela.locator(".aj-row").filter({ has: page.getByText(nome, { exact: true }) });
- const dentro = { "Senha e biometria": /Sair de todos os dispositivos/, "Proteção financeira": /Limite mínimo protegido/, "Histórico": /use a Lixeira/, "Lixeira": /Lançamentos excluídos ficam aqui/, "Relatórios inteligentes": /Receber relatórios/, "Lembretes de vencimento": /quantos dias antes/, "Instalar na tela inicial": /Instalar aplicativo/, "Manual": /./, "Fale conosco": /Enviar chamado/ };
+ const dentro = { "Senha e biometria": /Sair de todos os dispositivos/, "Proteção financeira": /Limite mínimo protegido/, "Histórico": /use a Lixeira/, "Lixeira": /Lançamentos excluídos ficam aqui/, "Relatórios inteligentes": /Receber relatórios/, "Lembretes de vencimento": /quantos dias antes/, "Instalar na tela inicial": /Instalar aplicativo/, "Manual do FinanFlow": /Manual de uso/, "Fale conosco": /Enviar chamado/ };
  for (const [nome, texto] of Object.entries(dentro)) {
   await linha(nome).click();
   await expect(tela.locator(".aj-head h1")).toHaveText(nome);
@@ -99,7 +100,7 @@ test("Configurações: todas as funções, uma vez cada, no grupo certo e com o 
  await page.getByRole("button", { name: "Voltar", exact: true }).click();
  await linha("Espaço do casal").click();
  await expect(page.getByRole("region", { name: "Espaço do casal", exact: true })).toBeVisible();
- await abrir(page, "Configurações"); await linha("Tour").click();
+ await abrir(page, "Configurações"); await linha("Ver o tour").click();
  await expect(page.getByRole("dialog", { name: "Tour do FinanFlow" })).toBeVisible();
 });
 
@@ -116,7 +117,7 @@ test("Sair fica só no Perfil, pede confirmação e só então encerra a sessão
  await menu.click();
  // Segundo fator: o administrador vê, dentro de Segurança; no Perfil não aparece.
  await abrir(page, "Configurações");
- expect(await linhas(page.locator(".aj-group").first())).toEqual(["Senha e biometria", "Segundo fator"]);
+ expect(await linhas(page.locator(".aj-group").nth(1))).toEqual(["Senha e biometria", "Segundo fator"]);
  await expect(page.getByText("Acesso realizado com sucesso.")).toHaveCount(0, { timeout: 15000 });
  await print(page, info, "configuracoes-admin");
  await abrir(page, "Perfil");

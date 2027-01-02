@@ -28,15 +28,15 @@ export const PAGINAS_MANUAL = [
   {
     id: "tour",
     etapa: "entrar",
-    titulo: "O tour com a coruja",
-    intro: "Na primeira entrada, a coruja do FinanFlow mostra em 5 telas onde fica cada coisa.",
+    titulo: "O tour de boas-vindas",
+    intro: "Na primeira entrada, 6 telas curtas mostram o que você mais usa no dia a dia.",
     imagem: "tour",
     legenda: "Tour de boas-vindas",
     passos: [
-      "Toque em Começar e siga com Próximo; Voltar mostra a tela anterior.",
-      "O anel dourado marca onde olhar: saldo, botão Novo, contas e assistente.",
-      "Pular fecha o tour em qualquer tela.",
-      "Para ver de novo: Configurações → Aplicativo → Tour.",
+      "Toque em Próximo para seguir; Voltar mostra a tela anterior.",
+      "Ele passa por saldo, contas e cartão, lançar falando ou digitando, transferir, mentor e ajuda.",
+      "Pular fecha o tour em qualquer tela. Os valores mostrados são só de exemplo.",
+      "Para rever: Configurações → Como usar o app → Ver o tour. Nada seu é apagado.",
     ],
   },
   {

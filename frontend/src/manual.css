@@ -62,3 +62,10 @@ html body #root .aj .mn-progresso i { display: block; height: 100%; border-radiu
 @media (prefers-reduced-motion: reduce) {
   html body #root .aj .mn-progresso i { transition: none; }
 }
+/* Celular estreito: a barra Anterior/Próxima cabe inteira e a página aberta para abaixo do topo fixo. */
+@media (max-width: 440px) {
+  html body #root .aj .mn { scroll-margin-top: 116px; }
+  html body #root .aj .mn-nav { gap: 4px; }
+  html body #root .aj button.mn-nav-btn { padding: 8px 12px !important; }
+  html body #root .aj .mn-nav-pos { min-width: 0; font-size: var(--t1); text-align: center; white-space: normal; }
+}

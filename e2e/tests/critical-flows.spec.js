@@ -290,7 +290,7 @@ test("cartão do Início: rótulo Saldo total, Receitas/Despesas, e o nome Saldo
 });
 
 // Tour do primeiro acesso: aparece uma vez, a marca fica na conta (vale em outro aparelho) e pode ser revisto nas Configurações.
-test("tour do primeiro acesso: 5 telas, Começar/Voltar/Próximo/Concluir, não repete em outro aparelho e reabre nas Configurações",async({page,browser},info)=>{
+test("tour do primeiro acesso: 6 telas, Voltar/Próximo/Começar, não repete em outro aparelho e reabre nas Configurações",async({page,browser},info)=>{
  const project=info.project.name;
  const tag=project==="mobile"?"celular":"pc";
  let esperou=false;const print=async nome=>{if(process.env.PRINTS_DIR){await page.waitForTimeout(esperou?600:1500);esperou=true;await page.screenshot({path:`${process.env.PRINTS_DIR}/${tag}-${nome}.png`});}};
@@ -302,33 +302,32 @@ test("tour do primeiro acesso: 5 telas, Começar/Voltar/Próximo/Concluir, não 
  await expect(page.locator(".floating-message")).toBeHidden();
  const topo=await tour.getByRole("heading",{name:"Bem-vindo ao FinanFlow"}).boundingBox();
  expect(topo.y).toBeGreaterThanOrEqual(0);
- await expect(tour.locator(".tour-capa .mascote")).toBeVisible();
+ await expect(tour.getByText("Suas finanças organizadas, sem complicação.")).toBeVisible();
  await expect(tour.getByRole("progressbar")).toHaveAttribute("aria-valuenow","1");
  await expect(tour.getByRole("button",{name:"Voltar"})).toHaveCount(0);
  const posPular=await tour.getByRole("button",{name:"Pular"}).boundingBox();
  await print("tour-1-bem-vindo");
- await tour.getByRole("button",{name:"Começar"}).click();
- const telas=[["Seu dinheiro no Início","Receitas do mês"],["Tudo começa no Novo","Você confere antes de salvar"],["Contas, cartões e casal","2 pessoas, 2 logins"],["Um assistente do seu jeito","Excluir"]];
+ await tour.getByRole("button",{name:"Próximo"}).click();
+ const telas=[["Suas contas num lugar só","Fatura R$ 480,00"],["Lance falando","Montado para confirmar"],["Transfira sem complicação","Confirmar"],["Planeje com o mentor","Dá, mas aperta"],["Ficou com dúvida?","Manual do FinanFlow"]];
  for(const [n,[titulo,exemplo]] of telas.entries()){
   await expect(tour.getByRole("heading",{name:titulo})).toBeVisible();
   await expect(tour.getByText(exemplo,{exact:true})).toBeVisible();
-  await expect(tour.getByText("Exemplo",{exact:true})).toBeVisible();
-  await expect(tour.locator(".tour-anel")).toHaveCount(1);
+  await expect(tour.getByText("NOVO",{exact:true})).toHaveCount(0);
   await expect(tour.getByText("Suas finanças em fluxo")).toHaveCount(0);
   await expect(tour.getByRole("progressbar")).toHaveAttribute("aria-valuenow",String(n+2));
   expect(await tour.getByRole("button",{name:"Pular"}).boundingBox()).toEqual(posPular);
-  for(const marca of await tour.locator(".tour-bank").all()){const caixa=await marca.boundingBox();expect(Math.abs(caixa.width-caixa.height)).toBeLessThan(1);await expect(marca.locator("img")).toHaveJSProperty("complete",true);}
+  for(const marca of await tour.locator(".tour-bank:not(.tour-lugar)").all()){const caixa=await marca.boundingBox();expect(Math.abs(caixa.width-caixa.height)).toBeLessThan(1);await expect(marca.locator("img")).toHaveJSProperty("complete",true);}
   await print(`tour-${n+2}`);
   if(n===1){
    await tour.getByRole("button",{name:"Voltar"}).click();
    await expect(tour.getByRole("heading",{name:telas[0][0]})).toBeVisible();
    await tour.getByRole("button",{name:"Próximo"}).click();
   }
-  if(n<3)await tour.getByRole("button",{name:"Próximo"}).click();
+  if(n<4)await tour.getByRole("button",{name:"Próximo"}).click();
  }
  await expect(tour.getByRole("button",{name:"Próximo"})).toHaveCount(0);
  const marca=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/me/tour"&&response.request().method()==="PATCH");
- await tour.getByRole("button",{name:"Concluir"}).click(); // esta conta já tem uma conta criada
+ await tour.getByRole("button",{name:"Começar"}).click();
  expect((await marca).status()).toBe(200);
  await expect(tour).toHaveCount(0);
  // Outro aparelho (contexto novo, sem nada guardado): a marca está na conta, então o tour não volta.
@@ -340,7 +339,7 @@ test("tour do primeiro acesso: 5 telas, Começar/Voltar/Próximo/Concluir, não 
  // Revisão pelas Configurações.
  await segunda.getByRole("button",{name:"Abrir menu do perfil",exact:true}).click();
  await segunda.getByRole("menuitem",{name:"Configurações"}).click();
- await segunda.getByRole("button",{name:/^Tour/}).click();
+ await segunda.getByRole("button",{name:/^Ver o tour/}).click();
  await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toBeVisible();
  await segunda.getByRole("button",{name:"Pular"}).click();
  await expect(segunda.getByRole("dialog",{name:"Tour do FinanFlow"})).toHaveCount(0);
