@@ -26,11 +26,9 @@
   html body #root .sidebar:not(#_):not(#__) .brand strong b { color: #B98A36 !important; }
   html body #root .sidebar:not(#_):not(#__) .brand span { color: #5B6385 !important; font-size: var(--t1) !important; white-space: nowrap !important; }
 
-  /* menu em grupos; se a janela for baixa, só ele rola */
-  html body #root .sidebar:not(#_):not(#__) .sidebar-nav { display: block !important; flex: 1 1 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden auto !important; position: static !important; scrollbar-width: thin; scrollbar-color: #D9D2BE transparent; }
-  html body #root .desk-grupo { display: grid; gap: 2px; }
-  html body #root .desk-grupo-titulo { padding: 12px 16px 4px; color: #8A6414; font-size: var(--t1); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-  html body #root .sidebar:not(#_):not(#__) .sidebar-nav button { position: static !important; display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; width: 100% !important; height: 40px !important; min-height: 40px !important; margin: 0 !important; padding: 0 16px !important; border: 0 !important; border-radius: 20px !important; background: transparent !important; box-shadow: none !important; color: #33406B !important; font-size: var(--t2) !important; font-weight: 500 !important; text-align: left !important; white-space: nowrap !important; }
+  /* menu em lista única; em janela baixa os itens encolhem de 40 até 32px, e só abaixo disso ele rola */
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav { display: grid !important; gap: 2px !important; align-content: start !important; flex: 1 1 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden auto !important; position: static !important; scrollbar-width: thin; scrollbar-color: #D9D2BE transparent; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav button { position: static !important; display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; width: 100% !important; height: clamp(32px, calc((100dvh - 184px) / 12), 40px) !important; min-height: 32px !important; margin: 0 !important; padding: 0 16px !important; border: 0 !important; border-radius: 20px !important; background: transparent !important; box-shadow: none !important; color: #33406B !important; font-size: var(--t2) !important; font-weight: 500 !important; text-align: left !important; white-space: nowrap !important; }
   html body #root .sidebar:not(#_):not(#__) .sidebar-nav button svg { width: 20px !important; height: 20px !important; margin: 0 !important; flex: none !important; color: #5B6385 !important; stroke-width: 2; }
   html body #root .sidebar:not(#_):not(#__) .sidebar-nav button span { display: inline !important; overflow: visible !important; color: inherit !important; }
   html body #root .sidebar:not(#_):not(#__) .sidebar-nav button:hover { background: #F5EFE0 !important; }
@@ -64,7 +62,6 @@
   html body #root .desk-topo:not(#_):not(#__) .busca-abrir { display: flex; align-items: center; gap: 8px; width: 264px !important; height: 44px !important; padding: 0 8px 0 16px !important; border: 1px solid #E6DFCC !important; border-radius: 22px !important; background: #fff !important; color: #4B5570 !important; font-size: var(--t2) !important; font-weight: 500; }
   html body #root .desk-topo:not(#_):not(#__) .busca-abrir:hover { border-color: #C9A24A !important; }
   html body #root .desk-topo:not(#_):not(#__) .busca-abrir > span { display: block; flex: 1; text-align: left; color: inherit !important; }
-  html body #root .desk-topo:not(#_):not(#__) .busca-abrir > kbd { display: block; padding: 4px 8px; border-radius: 12px; background: #F5EFE0; color: #6B4E0E; font: inherit; font-size: var(--t1); }
   html body #root .desk-topo:not(#_):not(#__) .sino { width: 44px !important; height: 44px !important; border: 1px solid #E6DFCC !important; background: #fff !important; }
   html body #root .avisos:not(#_):not(#__) { justify-content: flex-end; padding: 80px 32px 0 0; }
 
