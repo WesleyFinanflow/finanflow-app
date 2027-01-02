@@ -196,6 +196,7 @@ test("mentor: reserva em etapas e Posso comprar nos três casos", async ({ page,
  await expect(cartao.locator(".meta-grafico")).toContainText("No ritmo do plano, completa em");
  await expect(cartao).toContainText("Lembrete todo mês, a partir do dia");
  await expect(page.locator(".mentor-feito")).toContainText("Reserva de emergência: criada.");
+ await expect(page.locator(".mentor-feito"), "a confirmação fica à vista").toBeInViewport();
  await expect(reserva).toHaveCount(0);
  await conferir(page, info, metas, "mentor-2-reserva-criada");
  // Meta: a data calcula o valor por mês e o valor por mês calcula a data.

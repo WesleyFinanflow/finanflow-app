@@ -69,7 +69,8 @@ html body #root .mentor-metas:not(#_) { outline: none; scroll-margin-top: 96px; 
 html body #root .mentor-inicio:not(#_) { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 html body #root .mentor-inicio button:not(#_):not(#__) { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 280px; min-height: 56px; padding: 8px 16px; border-radius: 16px !important; border: 1.5px solid #D1A64B !important; background: #0F1B4D !important; color: #F2D9A3 !important; font-size: var(--t2) !important; font-weight: 800; box-shadow: none !important; cursor: pointer; }
 html body #root .mentor-inicio button svg:not(#_):not(#__) { color: #F2D9A3 !important; flex: none; }
-html body #root .mentor-feito:not(#_):not(#__) { margin: 0 0 16px; color: #14693A !important; font-size: var(--t2) !important; font-weight: 700; }
+html body #root .goal-card:not(#_) { scroll-margin-top: 96px; }
+html body #root .mentor-feito:not(#_):not(#__) { margin: 0 0 8px; color: #14693A !important; font-size: var(--t2) !important; font-weight: 700; }
 html body #root .mentor .mentor-campos label:not(#_):not(#__) { align-content: start; }
 html body #root .mentor small:not(#_):not(#__) { color: var(--m-apoio) !important; font-size: var(--t1) !important; font-weight: 400; }
 html body #root .mentor .mentor-etapas li small:not(#_):not(#__) { grid-column: 1 / -1; }

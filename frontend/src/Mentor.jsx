@@ -51,21 +51,19 @@ const Barra = ({ pct, rotulo }) => <div className="goal-bar" role="img" aria-lab
 // ===== 1. Metas e reservas =====
 // De cara só os dois botões. A sugestão do mentor aparece dentro do formulário, e nada é salvo sem o Confirmar.
 // `aberto`: null ou { tipo: "meta" | "reserva", meta } (meta = a que já existe e está ganhando ou mudando o plano).
-export function MentorMetas({ r, hoje, livreAgora, espera, goals, aberto, abrir, hideValues, currentUserId, onAceitar }) {
+export function MentorMetas({ r, hoje, livreAgora, espera, goals, aberto, abrir, hideValues, currentUserId, onAceitar, onFeito }) {
   const minha = goals.find((meta) => ehReserva(meta) && String(meta.createdBy || "") === String(currentUserId || ""));
   const alheia = !minha && goals.find(ehReserva);
-  const [aviso, setAviso] = useState("");
   const caixa = useRef(null);
-  useEffect(() => { if (aberto) { setAviso(""); caixa.current?.scrollIntoView({ block: "start" }); caixa.current?.focus({ preventScroll: true }); } }, [aberto]);
-  // O cartão criado (ou mudado) aparece na tela com o gráfico.
-  const concluir = (id, texto) => { abrir(null); setAviso(texto); window.setTimeout(() => document.querySelector(`[data-meta="${id}"]`)?.scrollIntoView({ block: "center" }), 60); };
+  useEffect(() => { if (aberto) { onFeito(null); caixa.current?.scrollIntoView({ block: "start" }); caixa.current?.focus({ preventScroll: true }); } }, [aberto]);
+  // O cartão criado (ou mudado) sobe para a vista, com a confirmação no alto dele e o gráfico logo abaixo.
+  const concluir = (id, texto) => { abrir(null); onFeito({ id, texto }); window.setTimeout(() => document.querySelector(`[data-meta="${id}"]`)?.scrollIntoView({ block: "start" }), 60); };
   const comum = { r, hoje, livreAgora, espera, hideValues, onAceitar, concluir, cancelar: () => abrir(null) };
   return <div className="mentor-metas" ref={caixa} tabIndex={-1}>
     {!aberto && <div className="mentor-inicio">
       <button type="button" onClick={() => abrir({ tipo: "meta", meta: null })}><Target size={20} aria-hidden="true" />Criar meta</button>
       <button type="button" onClick={() => abrir({ tipo: "reserva", meta: minha || null })}><ShieldCheck size={20} aria-hidden="true" />{minha ? "Ajustar reserva de emergência" : "Criar reserva de emergência"}</button>
     </div>}
-    {!aberto && aviso && <p className="mentor-feito" role="status">{aviso}</p>}
     {aberto?.tipo === "meta" && <FormMeta {...comum} meta={aberto.meta} />}
     {aberto?.tipo === "reserva" && (alheia ? <Bloco selo="RESERVA DE EMERGÊNCIA" parte="reserva"><p>Esta reserva é da outra pessoa do casal: só quem criou pode mudar.</p><div className="mentor-botoes"><button type="button" onClick={comum.cancelar}>Voltar</button></div></Bloco> : <FormReserva {...comum} meta={aberto.meta} />)}
   </div>;
