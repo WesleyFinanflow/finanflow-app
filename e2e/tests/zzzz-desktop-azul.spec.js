@@ -7,6 +7,8 @@ const caixa = (alvo) => alvo.evaluate((e) => { const r = e.getBoundingClientRect
 const semRolagem = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const reais = (texto) => Number(texto.replace(/[^\d,-]/g, "").replace(",", "."));
 
+const DESTINOS = ["Início", "Lançamentos", "Contas", "Planejamento", "Transferir", "Relatórios", "Assistente", "Espaço do casal", "Importar extrato", "Conectar assistente", "Configurações"];
+
 // Um usuário só, com duas contas, uma receita paga e uma conta que vence daqui a dois dias.
 async function preparar(page, context, info) {
   const eu = await actor(info.project.name, "azul"); await useActor(context, eu);
@@ -26,9 +28,7 @@ test("PC: barra branca de 248px sem o botão dourado duplicado, Nova transação
   const barra = await caixa(page.locator(".sidebar"));
   expect(barra.w).toBe(248); expect(barra.fundo).toBe("rgb(255, 255, 255)");
   const menu = page.getByRole("navigation", { name: "Menu" });
-  for (const nome of ["Início", "Lançamentos", "Contas", "Planejamento", "Transferir", "Relatórios", "Assistente", "Espaço do casal", "Importar extrato", "Conectar assistente", "Configurações"]) await expect(menu.getByRole("button", { name: nome, exact: true })).toHaveCount(1);
-  await expect(menu.getByText("Mais", { exact: true })).toBeVisible(); await expect(menu.getByText("Sistema", { exact: true })).toHaveCount(1);
-  await expect(menu.getByRole("button", { name: "Início", exact: true })).toHaveAttribute("aria-current", "page");
+  for (const nome of DESTINOS) await expect(menu.getByRole("button", { name: nome, exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: /Pesquisar/ })).toBeVisible(); await expect(page.locator(".sino")).toBeVisible();
   // Sem o botão dourado duplicado na barra: o menu encosta na marca (sem buraco) e quem abre é o "Nova transação".
   await expect(page.locator(".desk-novo")).toHaveCount(0);
@@ -37,6 +37,36 @@ test("PC: barra branca de 248px sem o botão dourado duplicado, Nova transação
   expect(menuCaixa.y - (marca.y + marca.h), "menu logo abaixo da marca").toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "Nova transação", exact: true }).click();
   await expect(page.getByText("Lançamento manual")).toBeVisible(); await expect(page.locator(".leque")).toHaveCount(0);
+});
+
+test("PC: a barra é uma lista só, sem títulos, com Início primeiro e tudo à vista sem rolar", async ({ page, context }, info) => {
+  test.skip(!pc(info), "só no computador");
+  await preparar(page, context, info);
+  const menu = page.getByRole("navigation", { name: "Menu" }), inicio = menu.getByRole("button").first();
+  expect(await menu.getByRole("button").evaluateAll((todos) => todos.map((b) => b.textContent.trim()))).toEqual(DESTINOS);
+  for (const titulo of ["Mais", "Sistema"]) await expect(menu.getByText(titulo, { exact: true })).toHaveCount(0);
+  await expect(menu.getByRole("group")).toHaveCount(0);
+  await expect(inicio).toHaveAttribute("aria-current", "page"); await expect(inicio).toHaveCSS("background-color", "rgb(15, 27, 77)");
+  for (const [width, height] of [[1280, 720], [1366, 768], [1366, 640], [1366, 600], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => menu.evaluate((e) => e.scrollHeight - e.clientHeight), `barra em ${width}x${height}`).toBeLessThanOrEqual(0);
+    for (const alvo of [inicio, menu.getByRole("button", { name: "Configurações", exact: true }), page.locator(".sidebar .profile-menu-trigger")]) await expect(alvo, `${width}x${height}`).toBeInViewport({ ratio: 1 });
+    // O último item termina antes do perfil: nada fica por baixo dele.
+    const [ultimo, perfil] = [await caixa(menu.getByRole("button").last()), await caixa(page.locator(".sidebar-user-zone"))];
+    expect(ultimo.y + ultimo.h).toBeLessThanOrEqual(perfil.y); expect(ultimo.h).toBeGreaterThanOrEqual(32);
+  }
+});
+
+test("PC: Pesquisar sem o selo do atalho, e a busca abre pelo clique e pelo Ctrl+K", async ({ page, context }, info) => {
+  test.skip(!pc(info), "só no computador");
+  await preparar(page, context, info);
+  const botao = page.getByRole("button", { name: "Pesquisar", exact: true }), busca = page.getByRole("dialog", { name: "Pesquisar" });
+  await expect(botao).toHaveText("Pesquisar"); await expect(botao.locator("kbd")).toHaveCount(0); await expect(botao).not.toHaveAttribute("title", /.*/);
+  await expect(page.getByText(/Ctrl ?\+? ?K/i)).toHaveCount(0);
+  await botao.click(); await expect(busca).toBeVisible();
+  await page.keyboard.press("Control+k"); await expect(busca).toHaveCount(0);
+  await page.keyboard.press("Control+k"); await expect(busca).toBeVisible();
+  await page.keyboard.press("Control+k"); await expect(busca).toHaveCount(0);
 });
 
 test("PC: cartão azul esticado traz saldo, previsto, Principal/Total, receitas, despesas e contas a vencer", async ({ page, context }, info) => {

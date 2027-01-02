@@ -9,22 +9,18 @@ import { previstoDoMes, vencimentos } from "./previsto.js";
 
 // Peças que só existem no computador (≥1024px): o celular não baixa este arquivo.
 
-const GRUPOS = [
-  ["", [["Início", House], ["Lançamentos", ListChecks], ["Contas", CreditCard]]],
-  ["Mais", [["Planejamento", TrendingUp], ["Transferir", ArrowLeftRight], ["Relatórios", ChartPie], ["Assistente", Sparkles], ["Espaço do casal", HeartHandshake, "Casal"], ["Importar extrato", FileDown], ["Conectar assistente", KeyRound]]],
-  ["Sistema", [["Configurações", Settings], ["Perfil", UserRound]]],
+const ITENS = [
+  ["Início", House], ["Lançamentos", ListChecks], ["Contas", CreditCard], ["Planejamento", TrendingUp], ["Transferir", ArrowLeftRight], ["Relatórios", ChartPie],
+  ["Assistente", Sparkles], ["Espaço do casal", HeartHandshake, "Casal"], ["Importar extrato", FileDown], ["Conectar assistente", KeyRound], ["Configurações", Settings], ["Perfil", UserRound],
 ];
 
-// Barra lateral. `ligados` diz quais telas opcionais existem para esta pessoa.
+// Barra lateral: lista única, sem títulos. `ligados` diz quais telas opcionais existem para esta pessoa.
 export function Barra({ activeMenu, go, onTransfer, ligados }) {
   const mostra = (nome) => ({ Transferir: ligados.transferir, Planejamento: ligados.planejamento, "Relatórios": ligados.relatorios, Perfil: activeMenu === "Perfil" })[nome] ?? true;
   return <nav className="sidebar-nav" aria-label="Menu">
-    {GRUPOS.map(([titulo, itens]) => <div key={titulo} className="desk-grupo" role={titulo ? "group" : undefined} aria-label={titulo || undefined}>
-      {titulo && <span className="desk-grupo-titulo" aria-hidden="true">{titulo}</span>}
-      {itens.filter(([nome]) => mostra(nome)).map(([nome, Icone, menu = nome]) => <button type="button" key={nome} className={activeMenu === menu ? "active" : ""} aria-label={nome} aria-current={activeMenu === menu ? "page" : undefined} onClick={nome === "Transferir" ? onTransfer : () => go(menu)}>
-        <Icone size={20} aria-hidden="true" /><span className="nav-label-full">{nome}</span>
-      </button>)}
-    </div>)}
+    {ITENS.filter(([nome]) => mostra(nome)).map(([nome, Icone, menu = nome]) => <button type="button" key={nome} className={activeMenu === menu ? "active" : ""} aria-label={nome} aria-current={activeMenu === menu ? "page" : undefined} onClick={nome === "Transferir" ? onTransfer : () => go(menu)}>
+      <Icone size={20} aria-hidden="true" /><span className="nav-label-full">{nome}</span>
+    </button>)}
   </nav>;
 }
 

@@ -1118,7 +1118,7 @@ export default function App() {
   const telaTravada = travado(user, TELAS[activeMenu]) && TELAS[activeMenu];
   const ligados = { transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false };
   const buscaESino = <>
-    <button type="button" className="busca-abrir" aria-label="Pesquisar" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Pesquisar (Ctrl+K)" onClick={() => { setProfileMenuOpen(false); setBuscaAberta(true); }}><Search size={20} aria-hidden="true" /><span>Pesquisar</span><kbd>Ctrl K</kbd></button>
+    <button type="button" className="busca-abrir" aria-label="Pesquisar" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={() => { setProfileMenuOpen(false); setBuscaAberta(true); }}><Search size={20} aria-hidden="true" /><span>Pesquisar</span></button>
     <button type="button" className="sino" aria-label={temAviso ? "Avisos: há aviso para ver" : "Avisos"} aria-haspopup="dialog" onClick={() => { setProfileMenuOpen(false); setAvisosAbertos(true); }}><Bell size={20} aria-hidden="true" />{temAviso && <i aria-hidden="true" />}</button>
   </>;
   return (
