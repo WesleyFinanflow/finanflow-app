@@ -19,6 +19,7 @@ import GraficoMeta from "./GraficoMeta.jsx";
 import { ehReserva, evolucaoDaMeta, lerPlano, montarNotas, noVermelho, reais, retrato, textoDoPlano } from "./mentor.js";
 import RelatorioCompleto from "./RelatorioCompleto.jsx";
 import Bloqueio from "./Bloqueio.jsx";
+import { useDesktop } from "./useDesktop.js";
 import "./planejar-compra.css";
 import "./telas-escuras.css";
 import "./planejamento-relatorios.css";
@@ -208,6 +209,7 @@ export function Relatorios({ bloqueio, spaceId, transactions, selectedMonthKey: 
 }
 
 export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPlan, api, spaceId, summary, hasData, buyForm, setBuyForm, purchasePlans, savePurchasePlan, deletePurchasePlan, transactions, goalForm, setGoalForm, saveGoal, editGoal, deleteGoal, editingGoalId, cancelGoalEdit, loading, activeMode, currentUserId, reserve, cards = [], hideValues, onToggleHide, proprias, reload, onComprar }) {
+  const desktop = useDesktop();
   const money = comOlho(hideValues), ouAguardando = comOlho(hideValues, moneyOrWaiting);
   // O mentor usa limites e dívidas na mesma conta: só calcula com os dois carregados, para não prometer a mesma sobra duas vezes.
   const [limits, setLimits] = useState(null), [dividas, setDividas] = useState(null), [erroDividas, setErroDividas] = useState(""), [tentativa, setTentativa] = useState(0);
@@ -274,50 +276,53 @@ export function Planejamento({ monthKey, onMonth, monthChoices = [], openDebtPla
   const despesas = Number(summary.paidExpenses || 0) + Number(summary.expenses || 0) + Number(summary.cardExpenses || 0) + Number(summary.paidDebt || 0) + Number(summary.debt || 0);
   const sobra = receitas - despesas;
   const sobraPct = receitas > 0 ? Math.max(0, Math.min(100, (sobra / receitas) * 100)) : 0;
+  const metas = <section id="metas-reservas" className="panel planning-wallet">
+      <div className="panel-head">
+        <div><h2>Metas e reservas</h2><p>Valores separados deixam a conta principal, mas continuam sendo seus.</p></div>
+      </div>
+      {!formVisible && <MentorMetas key={spaceId} r={r} hoje={currentMonthKey} livreAgora={hasData ? Math.round(Number(summary.free || 0) * 100) : null} espera={erroDividas ? "Não deu para conferir suas dívidas, então o mentor não sugere valores agora. Você pode preencher do seu jeito." : hasData ? "Calculando a sugestão..." : "Lance suas receitas e despesas do mês para o mentor sugerir valores. Se preferir, preencha do seu jeito."} goals={goals} aberto={planejando} abrir={setPlanejando} hideValues={hideValues} currentUserId={currentUserId} onAceitar={aceitarMeta} onFeito={setFeito} />}
+      {formVisible && <form className="goal-form" onSubmit={async (event) => { if (!(await saveGoal(event, notasDoFormulario()))) return; await pause(900); cancelGoalEdit(); setGoalFormOpen(false); setPreenchida(false); }}>
+        {preenchida && !editingGoalId && <p className="plan-preview" role="status">Preenchido pelo mentor. Confira e toque em Separar dinheiro.</p>}
+        <label>Nome da meta<input value={goalForm.description} onChange={(event) => setGoalForm({ ...goalForm, description: event.target.value })} placeholder="Ex: reserva, viagem, casa" maxLength={160} required /></label>
+        <label>Valor da meta<MoneyInput value={goalForm.target ?? ""} onValue={(target) => setGoalForm({ ...goalForm, target })} /></label>
+        <label>{editingGoalId ? "Total guardado" : "Valor a separar"}<MoneyInput value={goalForm.amount} onValue={(amount) => setGoalForm({ ...goalForm, amount })} required /></label>
+        <button disabled={loading || savedGoal} data-acao={savedGoal ? "done" : loading ? "working" : undefined}>{savedGoal ? "✓ Pronto" : loading ? "Salvando..." : editingGoalId ? "Salvar alteração" : "Separar dinheiro"}</button>
+        <button type="button" className="ghost-button goal-cancel-edit" onClick={() => { cancelGoalEdit(); setGoalFormOpen(false); setPreenchida(false); }}>Cancelar</button>
+      </form>}
+      <div className="planning-total"><span>Total separado</span><strong>{money(summary.savedGoals)}</strong></div>
+      {goals.length ? <div className="goal-wallet-grid">{goals.map((goal) => {
+        const isOwner = String(goal.createdBy || "") === String(currentUserId || "");
+        const responsible = String(goal.responsibleName || "Responsável").trim().split(/\s+/)[0];
+        const target = Number(goal.goalTarget || 0);
+        const pct = target > 0 ? Math.min(100, Math.round((Number(goal.amount || 0) / target) * 100)) : null;
+        const plano = lerPlano(goal.notes);
+        const grafico = target > 0 && (plano || evolucaoDaMeta(goal, currentMonthKey).pontos.length > 1);
+        return <article key={goal._id} data-meta={goal._id} className="goal-card"><span className="goal-icon"><ShieldCheck size={19} aria-hidden="true" /></span><div className="goal-name">{feito?.id === goal._id && <p className="mentor-feito" role="status">{feito.texto}</p>}<strong>{goal.description || "Objetivo"}</strong><small>{activeMode === "couple" ? `${responsible} · ` : ""}{target > 0 ? `Meta: ${money(target)}` : "Sem valor da meta. Toque em Editar."}</small>{plano && pct < 100 && <small className="goal-plano">Plano: {money(reais(plano.porMes))} por mês até {plano.ate.split("-").reverse().join("/")}</small>}</div>{pct !== null ? <div className="goal-bar" role="img" aria-label={`${pct}% da meta`}><i style={{ width: `${pct}%` }} /></div> : <div className="goal-bar goal-bar-empty" aria-hidden="true"><i style={{ width: "0%" }} /></div>}<span className="goal-saved"><small>Guardado</small><b>{money(goal.amount)}</b></span><span className="goal-pct">{pct !== null ? `${pct}%` : "—"}</span>{grafico && <GraficoMeta meta={goal} hoje={currentMonthKey} hideValues={hideValues} />}{isOwner && <span className="goal-actions">{!(pct >= 100) && <button type="button" className="ghost-button goal-plan" disabled={loading} onClick={() => { cancelGoalEdit(); setGoalFormOpen(false); setPlanejando({ tipo: ehReserva(goal) ? "reserva" : "meta", meta: goal }); }}>{plano ? "Ajustar plano" : "Montar plano"}</button>}<button type="button" className="ghost-button" disabled={loading} onClick={() => { setPlanejando(null); editGoal(goal); }}>Editar</button><button type="button" className="danger-button" disabled={loading} onClick={() => deleteGoal(goal)}>Excluir</button></span>}</article>;
+      })}</div> : <div className="planning-empty"><ShieldCheck size={26} aria-hidden="true" /><span><strong>Nenhum valor separado ainda</strong><small>Crie uma reserva, um sonho ou outro objetivo.</small></span></div>}
+    </section>;
+  const posso = <PurchaseCheck transactions={[...transactions, ...faturasAPagar(cards)]} balance={summary.balance} reserve={reserve} hasData={hasData} retrato={r} hideValues={hideValues} onGuardar={guardarPraComprar} onComprar={onComprar} />;
+  const planejar = <div id="planejar-compra"><Decision hideValues={hideValues} buyForm={buyForm} setBuyForm={setBuyForm} ready={hasData} free={summary.free} transactions={transactions} plans={purchasePlans} savePlan={savePurchasePlan} deletePlan={deletePurchasePlan} loading={loading} activeMode={activeMode} currentUserId={currentUserId} reserve={reserve} /></div>;
+  const limites = <CategoryLimits api={api} spaceId={spaceId} transactions={transactions} monthKey={monthKey} hideValues={hideValues} limits={limits || []} setLimits={setLimits} salvarLimite={salvarLimite} pedido={pedidoLimite}>{r && monthKey === currentMonthKey && <MentorLimites r={r} hideValues={hideValues} onLimites={aceitarLimites} onAjustar={(alvo) => setPedidoLimite({ ...alvo })} />}</CategoryLimits>;
+  const resumo = <section className="plan-summary" aria-label="Resumo do mês">
+      <h2>Resumo do mês</h2>
+      <div className="plan-summary-card">
+        <div className="plan-summary-cols">
+          <span><small>Receitas</small><strong>{ouAguardando(receitas, hasData)}</strong></span>
+          <span><small>Despesas previstas</small><strong>{ouAguardando(despesas, hasData)}</strong></span>
+          <span><small>Sobra projetada</small><strong className={sobra < 0 ? "neg" : "gold"}>{ouAguardando(sobra, hasData)}</strong></span>
+        </div>
+        <div className="plan-summary-bar" role="img" aria-label={`Sobra de ${Math.round(sobraPct)}% da renda`}><i style={{ width: `${sobraPct}%` }} /></div>
+        <p>{!hasData ? "Aguardando dados." : receitas <= 0 ? "Sem receitas previstas neste mês." : sobra < 0 ? "As despesas previstas passam das receitas deste mês." : `Sobram ${Math.round(sobraPct)}% da sua renda prevista.`}</p>
+      </div>
+      {r && monthKey === currentMonthKey && <MentorResumo r={r} hideValues={hideValues} irPara={irPara} />}
+    </section>;
   return (
     <>
       <div className="plan-month"><button type="button" className="plan-olho" onClick={onToggleHide} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}</button><DashboardSelect compact label="Mês do planejamento" icon={CalendarDays} value={monthKey} onChange={onMonth} options={monthChoices} /></div>
-      <section id="metas-reservas" className="panel planning-wallet">
-        <div className="panel-head">
-          <div><h2>Metas e reservas</h2><p>Valores separados deixam a conta principal, mas continuam sendo seus.</p></div>
-        </div>
-        {!formVisible && <MentorMetas key={spaceId} r={r} hoje={currentMonthKey} livreAgora={hasData ? Math.round(Number(summary.free || 0) * 100) : null} espera={erroDividas ? "Não deu para conferir suas dívidas, então o mentor não sugere valores agora. Você pode preencher do seu jeito." : hasData ? "Calculando a sugestão..." : "Lance suas receitas e despesas do mês para o mentor sugerir valores. Se preferir, preencha do seu jeito."} goals={goals} aberto={planejando} abrir={setPlanejando} hideValues={hideValues} currentUserId={currentUserId} onAceitar={aceitarMeta} onFeito={setFeito} />}
-        {formVisible && <form className="goal-form" onSubmit={async (event) => { if (!(await saveGoal(event, notasDoFormulario()))) return; await pause(900); cancelGoalEdit(); setGoalFormOpen(false); setPreenchida(false); }}>
-          {preenchida && !editingGoalId && <p className="plan-preview" role="status">Preenchido pelo mentor. Confira e toque em Separar dinheiro.</p>}
-          <label>Nome da meta<input value={goalForm.description} onChange={(event) => setGoalForm({ ...goalForm, description: event.target.value })} placeholder="Ex: reserva, viagem, casa" maxLength={160} required /></label>
-          <label>Valor da meta<MoneyInput value={goalForm.target ?? ""} onValue={(target) => setGoalForm({ ...goalForm, target })} /></label>
-          <label>{editingGoalId ? "Total guardado" : "Valor a separar"}<MoneyInput value={goalForm.amount} onValue={(amount) => setGoalForm({ ...goalForm, amount })} required /></label>
-          <button disabled={loading || savedGoal} data-acao={savedGoal ? "done" : loading ? "working" : undefined}>{savedGoal ? "✓ Pronto" : loading ? "Salvando..." : editingGoalId ? "Salvar alteração" : "Separar dinheiro"}</button>
-          <button type="button" className="ghost-button goal-cancel-edit" onClick={() => { cancelGoalEdit(); setGoalFormOpen(false); setPreenchida(false); }}>Cancelar</button>
-        </form>}
-        <div className="planning-total"><span>Total separado</span><strong>{money(summary.savedGoals)}</strong></div>
-        {goals.length ? <div className="goal-wallet-grid">{goals.map((goal) => {
-          const isOwner = String(goal.createdBy || "") === String(currentUserId || "");
-          const responsible = String(goal.responsibleName || "Responsável").trim().split(/\s+/)[0];
-          const target = Number(goal.goalTarget || 0);
-          const pct = target > 0 ? Math.min(100, Math.round((Number(goal.amount || 0) / target) * 100)) : null;
-          const plano = lerPlano(goal.notes);
-          const grafico = target > 0 && (plano || evolucaoDaMeta(goal, currentMonthKey).pontos.length > 1);
-          return <article key={goal._id} data-meta={goal._id} className="goal-card"><span className="goal-icon"><ShieldCheck size={19} aria-hidden="true" /></span><div className="goal-name">{feito?.id === goal._id && <p className="mentor-feito" role="status">{feito.texto}</p>}<strong>{goal.description || "Objetivo"}</strong><small>{activeMode === "couple" ? `${responsible} · ` : ""}{target > 0 ? `Meta: ${money(target)}` : "Sem valor da meta. Toque em Editar."}</small>{plano && pct < 100 && <small className="goal-plano">Plano: {money(reais(plano.porMes))} por mês até {plano.ate.split("-").reverse().join("/")}</small>}</div>{pct !== null ? <div className="goal-bar" role="img" aria-label={`${pct}% da meta`}><i style={{ width: `${pct}%` }} /></div> : <div className="goal-bar goal-bar-empty" aria-hidden="true"><i style={{ width: "0%" }} /></div>}<span className="goal-saved"><small>Guardado</small><b>{money(goal.amount)}</b></span><span className="goal-pct">{pct !== null ? `${pct}%` : "—"}</span>{grafico && <GraficoMeta meta={goal} hoje={currentMonthKey} hideValues={hideValues} />}{isOwner && <span className="goal-actions">{!(pct >= 100) && <button type="button" className="ghost-button goal-plan" disabled={loading} onClick={() => { cancelGoalEdit(); setGoalFormOpen(false); setPlanejando({ tipo: ehReserva(goal) ? "reserva" : "meta", meta: goal }); }}>{plano ? "Ajustar plano" : "Montar plano"}</button>}<button type="button" className="ghost-button" disabled={loading} onClick={() => { setPlanejando(null); editGoal(goal); }}>Editar</button><button type="button" className="danger-button" disabled={loading} onClick={() => deleteGoal(goal)}>Excluir</button></span>}</article>;
-        })}</div> : <div className="planning-empty"><ShieldCheck size={26} aria-hidden="true" /><span><strong>Nenhum valor separado ainda</strong><small>Crie uma reserva, um sonho ou outro objetivo.</small></span></div>}
-      </section>
-      <PurchaseCheck transactions={[...transactions, ...faturasAPagar(cards)]} balance={summary.balance} reserve={reserve} hasData={hasData} retrato={r} hideValues={hideValues} onGuardar={guardarPraComprar} onComprar={onComprar} />
-
-      <div id="planejar-compra"><Decision hideValues={hideValues} buyForm={buyForm} setBuyForm={setBuyForm} ready={hasData} free={summary.free} transactions={transactions} plans={purchasePlans} savePlan={savePurchasePlan} deletePlan={deletePurchasePlan} loading={loading} activeMode={activeMode} currentUserId={currentUserId} reserve={reserve} /></div>
-      <CategoryLimits api={api} spaceId={spaceId} transactions={transactions} monthKey={monthKey} hideValues={hideValues} limits={limits || []} setLimits={setLimits} salvarLimite={salvarLimite} pedido={pedidoLimite}>{r && monthKey === currentMonthKey && <MentorLimites r={r} hideValues={hideValues} onLimites={aceitarLimites} onAjustar={(alvo) => setPedidoLimite({ ...alvo })} />}</CategoryLimits>
-      <section className="plan-summary" aria-label="Resumo do mês">
-        <h2>Resumo do mês</h2>
-        <div className="plan-summary-card">
-          <div className="plan-summary-cols">
-            <span><small>Receitas</small><strong>{ouAguardando(receitas, hasData)}</strong></span>
-            <span><small>Despesas previstas</small><strong>{ouAguardando(despesas, hasData)}</strong></span>
-            <span><small>Sobra projetada</small><strong className={sobra < 0 ? "neg" : "gold"}>{ouAguardando(sobra, hasData)}</strong></span>
-          </div>
-          <div className="plan-summary-bar" role="img" aria-label={`Sobra de ${Math.round(sobraPct)}% da renda`}><i style={{ width: `${sobraPct}%` }} /></div>
-          <p>{!hasData ? "Aguardando dados." : receitas <= 0 ? "Sem receitas previstas neste mês." : sobra < 0 ? "As despesas previstas passam das receitas deste mês." : `Sobram ${Math.round(sobraPct)}% da sua renda prevista.`}</p>
-        </div>
-        {r && monthKey === currentMonthKey && <MentorResumo r={r} hideValues={hideValues} irPara={irPara} />}
-      </section>
+      {/* Computador: metas e limites na coluna maior; resumo, mentor e compras ao lado. Celular: a ordem de sempre, uma embaixo da outra. */}
+      {desktop
+        ? <div className="plan-colunas"><div>{metas}{limites}</div><div>{resumo}{posso}{planejar}</div></div>
+        : <>{metas}{posso}{planejar}{limites}{resumo}</>}
       {erroDividas && <section className="panel" role="alert"><h2>Não deu para conferir suas dívidas</h2><p>{erroDividas} Sem essa conferência, o mentor não calcula a sua sobra.</p><div className="row-actions"><button type="button" onClick={() => setTentativa((n) => n + 1)}>Tentar novamente</button></div></section>}
       {mostraDividas && <div id="plano-dividas"><PlanningGuard resetKey={spaceId} title="Não foi possível mostrar o plano de dívidas"><DebtPlanPage key={spaceId} api={api} spaceId={spaceId} currentUserId={currentUserId} embedded openMonthly={openDebtPlan} hideValues={hideValues} inicial={dividas} onData={setDividas} mentor={({ busy, mutate, adicionar }) => vermelho && r && <MentorDividas r={r} hideValues={hideValues} busy={busy} adicionar={adicionar} onAceitar={(plano) => aceitarDividas(mutate, plano)} />} /></PlanningGuard></div>}
     </>

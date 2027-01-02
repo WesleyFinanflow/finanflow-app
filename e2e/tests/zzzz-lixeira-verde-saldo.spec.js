@@ -121,7 +121,7 @@ test("saldo negativo com o menos colado e botão verde ao concluir salvar e excl
 
   // botão verde ao salvar
   await irParaLancamentos(page);
-  const novo = page.getByRole("button", { name: "Novo lançamento", exact: true });
+  const novo = page.getByRole("button", { name: "Novo lançamento", exact: true }).first();
   if (await novo.isVisible()) await novo.click();
   await page.getByRole("button", { name: /Lançamento manual/ }).click();
   const form = page.locator("form.transaction-form-panel");

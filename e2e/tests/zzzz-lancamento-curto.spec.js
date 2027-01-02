@@ -20,7 +20,7 @@ async function abrir(page, info, nome) {
  await call(page.request, `/api/spaces/${espaco}/accounts`, { name: "Nubank", balance: 1000 });
  await page.goto("/");
  await irPara(page, info, "Lançamentos");
- const novo = page.getByRole("button", { name: "Novo lançamento", exact: true }); if (await novo.isVisible()) await novo.click();
+ const novo = page.getByRole("button", { name: "Novo lançamento", exact: true }).first(); if (await novo.isVisible()) await novo.click();
  await page.getByRole("button", { name: /Lançamento manual/ }).click();
  return page.locator("form.transaction-form-panel");
 }

@@ -2,92 +2,86 @@
    Tudo aqui dentro de @media(min-width:1024px); abaixo disso nada muda (celular e tablet intactos). */
 
 /* elementos novos: escondidos fora do computador */
-.sidebar-accounts, .home-side, .desk-kpis, .transaction-table-head, .transaction-account { display: none; }
+.desk-kpis, .transaction-table-head, .transaction-account { display: none; }
 
 @media (min-width: 1024px) {
   html, body { overflow-x: hidden; }
 
-  /* ---------- estrutura: barra lateral fixa + área principal ---------- */
-  html body #root .finanflow-app { display: grid !important; grid-template-columns: 252px minmax(0, 1fr) !important; min-height: 100dvh; }
-  html body #root .sidebar {
-    position: sticky !important; top: 0 !important; z-index: 200 !important;
-    display: flex !important; flex-direction: column !important;
-    width: 252px !important; min-width: 252px !important; height: 100dvh !important; min-height: 0 !important;
-    padding: 24px 16px 16px !important; gap: 8px !important; overflow-x: hidden !important; overflow-y: auto !important;
-    border: 0 !important; border-right: 1px solid #A07A33 !important; border-radius: 0 !important;
-    background: #0F1535 !important; box-shadow: none !important;
+  /* ---------- estrutura: barra lateral branca fixa + área principal ---------- */
+  html body #root .finanflow-app { display: grid !important; grid-template-columns: 248px minmax(0, 1fr) !important; min-height: 100dvh; }
+  html body #root .sidebar:not(#_):not(#__) {
+    position: sticky !important; top: 0 !important; z-index: 200 !important; box-sizing: border-box !important;
+    display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important;
+    width: 248px !important; min-width: 248px !important; height: 100dvh !important; min-height: 0 !important;
+    padding: 20px 16px 12px !important; overflow: visible !important;
+    border: 0 !important; border-right: 1px solid #E6DFCC !important; border-radius: 0 !important;
+    background: #fff !important; box-shadow: none !important; color: #0F1B4D !important;
   }
-  /* o perfil (foto e nome) sobe para logo abaixo da marca; o botão do casal fica no pé */
-  html body #root .sidebar .sidebar-user-zone { display: contents !important; }
-  html body #root .sidebar .brand { order: 1; }
-  html body #root .sidebar .sidebar-profile-area { order: 2; width: 100% !important; position: relative; }
-  html body #root .sidebar .sidebar-nav { order: 3; }
-  html body #root .sidebar .sidebar-accounts { order: 4; }
-  html body #root .sidebar .sidebar-footer { order: 5; margin: 0 !important; width: 100% !important; justify-self: stretch !important; }
+  html body #root .sidebar:not(#_):not(#__) > * { flex: none; width: 100% !important; max-width: 100% !important; margin-inline: 0 !important; box-sizing: border-box !important; }
 
-  /* marca: escudo FF grande + nome em tamanho de título */
-  html body #root .sidebar .brand { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; padding: 4px 4px 8px !important; border: 0 !important; }
-  html body #root .sidebar .brand .brand-icon { width: auto !important; height: auto !important; }
-  html body #root .sidebar .brand .brand-icon svg.ff-mark { width: 60px !important; height: 68px !important; }
-  html body #root .sidebar .brand > div:last-child { display: block !important; min-width: 0 !important; }
-  html body #root .sidebar .brand strong { font-size: var(--t3) !important; line-height: 1.05 !important; font-weight: 800 !important; letter-spacing: -.02em !important; color: #F6EAD6 !important; white-space: nowrap !important; }
+  /* marca no topo */
+  html body #root .sidebar:not(#_):not(#__) .brand { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; padding: 0 4px 16px !important; border: 0 !important; }
+  html body #root .sidebar:not(#_):not(#__) .brand > div:last-child { display: block !important; min-width: 0 !important; }
+  html body #root .sidebar:not(#_):not(#__) .brand strong { font-size: var(--t3) !important; line-height: 1.1 !important; font-weight: 800 !important; letter-spacing: -.02em !important; color: #0F1B4D !important; white-space: nowrap !important; }
+  html body #root .sidebar:not(#_):not(#__) .brand strong b { color: #B98A36 !important; }
+  html body #root .sidebar:not(#_):not(#__) .brand span { color: #5B6385 !important; font-size: var(--t1) !important; white-space: nowrap !important; }
 
-  /* perfil: foto e nome */
-  html body #root .sidebar button.profile-menu-trigger { display: grid !important; grid-template-columns: 48px minmax(0, 1fr) 16px !important; align-items: center !important; gap: 8px !important; width: 100% !important; min-height: 64px !important; padding: 8px 8px !important; justify-content: stretch !important; text-align: left !important; border: 1px solid rgba(201, 162, 90, .35) !important; border-radius: 14px !important; background: rgba(255, 255, 255, .04) !important; }
-  html body #root .sidebar .profile-menu-trigger > .user-avatar, html body #root .sidebar .profile-menu-trigger .sidebar-couple-avatars .user-avatar { width: 46px !important; height: 46px !important; font-size: var(--t2) !important; }
-  html body #root .sidebar .profile-menu-trigger .sidebar-couple-avatars { flex-direction: row !important; }
-  html body #root .sidebar button.profile-menu-trigger:has(.sidebar-couple-avatars):not(#_):not(#__) { grid-template-columns: auto minmax(0, 1fr) !important; gap: 8px !important; }
-  html body #root .sidebar .profile-menu-trigger .sidebar-couple-avatars .user-avatar:not(#_) { width: 36px !important; height: 36px !important; font-size: var(--t1) !important; }
-  html body #root .sidebar .profile-menu-trigger .sidebar-couple-avatars .user-avatar + .user-avatar { margin-left: -16px !important; margin-top: 0 !important; }
-  html body #root .sidebar .profile-menu-trigger .profile-trigger-copy { display: grid !important; min-width: 0 !important; gap: 2px !important; }
-  html body #root .sidebar .profile-menu-trigger .profile-trigger-copy strong { font-size: var(--t2) !important; color: #F6EAD6 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
-  html body #root .sidebar .profile-menu-trigger .profile-trigger-copy span { font-size: var(--t1) !important; color: #D9B56B !important; }
-  html body #root .sidebar .profile-menu-trigger .profile-chevron { display: block !important; }
-  html body #root .sidebar .profile-menu-trigger::after, html body #root .sidebar .sidebar-nav button::after, html body #root .sidebar .mode-button::after { content: none !important; display: none !important; }
-  html body #root .sidebar .profile-space-menu { top: calc(100% + 8px) !important; bottom: auto !important; left: 0 !important; right: 0 !important; width: auto !important; z-index: 400 !important; }
-  html body #root .sidebar .profile-space-menu::after { display: none !important; }
+  /* Novo lançamento: dourado, logo abaixo da marca */
+  html body #root .sidebar:not(#_):not(#__) .desk-novo { display: flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; min-height: 48px !important; height: 48px !important; margin: 0 0 12px !important; padding: 0 16px !important; border: 0 !important; border-radius: 24px !important; background: linear-gradient(135deg, #E8C873, #C9A24A) !important; box-shadow: 0 4px 12px rgba(201, 162, 74, .3) !important; color: #0F1B4D !important; font-size: var(--t2) !important; font-weight: 800 !important; white-space: nowrap !important; cursor: pointer; }
+  html body #root .sidebar:not(#_):not(#__) .desk-novo:hover { background: #E8C873 !important; }
 
-  /* menu: ícone + nome inteiro, ativo em dourado */
-  html body #root .sidebar { align-items: stretch !important; }
-  html body #root .sidebar > * { width: 100% !important; max-width: 100% !important; margin-inline: 0 !important; box-sizing: border-box !important; }
-  html body #root .sidebar .sidebar-nav { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-flow: row !important; align-items: stretch !important; gap: 4px !important; padding: 0 !important; overflow: visible !important; position: static !important; }
-  html body #root .sidebar .sidebar-nav button { position: static !important; display: flex !important; height: auto !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; width: 100% !important; min-height: 46px !important; padding: 0 16px !important; font-size: var(--t2) !important; font-weight: 700 !important; text-align: left !important; white-space: nowrap !important; border: 0 !important; border-radius: 12px !important; color: #F6EAD6 !important; background: transparent !important; box-shadow: none !important; }
-  html body #root .sidebar .sidebar-nav button svg { width: 21px !important; height: 21px !important; margin: 0 !important; flex: 0 0 auto !important; color: #7FE3B4 !important; }
-  html body #root .sidebar .sidebar-nav .nav-label-full { display: inline !important; overflow: visible !important; }
-  html body #root .sidebar .sidebar-nav .nav-label-short { display: none !important; }
-  html body #root .sidebar .sidebar-nav button:hover { background: rgba(255, 255, 255, .07) !important; }
-  html body #root .sidebar .sidebar-nav button.active { background: linear-gradient(135deg, #E3C079, #C9A25A) !important; color: #0F1535 !important; }
-  html body #root .sidebar .sidebar-nav button.active :is(svg, span) { color: #0F1535 !important; }
+  /* menu em grupos; se a janela for baixa, só ele rola */
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav { display: block !important; flex: 1 1 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: hidden auto !important; position: static !important; scrollbar-width: thin; scrollbar-color: #D9D2BE transparent; }
+  html body #root .desk-grupo { display: grid; gap: 2px; }
+  html body #root .desk-grupo-titulo { padding: 12px 16px 4px; color: #8A6414; font-size: var(--t1); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav button { position: static !important; display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; width: 100% !important; height: 40px !important; min-height: 40px !important; margin: 0 !important; padding: 0 16px !important; border: 0 !important; border-radius: 20px !important; background: transparent !important; box-shadow: none !important; color: #33406B !important; font-size: var(--t2) !important; font-weight: 500 !important; text-align: left !important; white-space: nowrap !important; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav button svg { width: 20px !important; height: 20px !important; margin: 0 !important; flex: none !important; color: #5B6385 !important; stroke-width: 2; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav button span { display: inline !important; overflow: visible !important; color: inherit !important; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav button:hover { background: #F5EFE0 !important; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav button.active { background: #0F1B4D !important; color: #fff !important; font-weight: 700 !important; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav button.active svg { color: #E8C873 !important; }
+  html body #root .sidebar:not(#_):not(#__) button:focus-visible { outline: 3px solid #C9A24A !important; outline-offset: -3px !important; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-nav button::after, html body #root .sidebar:not(#_):not(#__) .profile-menu-trigger::after { content: none !important; display: none !important; }
   .undo-bar { bottom: 24px; }
-  html body #root .side-panel button.text-action:not(#_) { color: #0F1535 !important; }
 
-  /* contas no pé da barra: nome à esquerda, saldo à direita, e o total */
-  html body #root .sidebar .sidebar-accounts { display: grid !important; gap: 8px !important; margin-top: auto !important; padding: 8px 8px 8px !important; border: 1px solid rgba(201, 162, 90, .35) !important; border-radius: 14px !important; background: rgba(255, 255, 255, .04) !important; color: #F6EAD6 !important; }
-  .sidebar-accounts-head { display: flex; align-items: center; justify-content: space-between; font-size: var(--t1); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #D9B56B; }
-  html body #root .sidebar .sidebar-accounts-head button { border: 0 !important; background: none !important; box-shadow: none !important; color: #7FE3B4 !important; font-size: var(--t1) !important; font-weight: 700 !important; cursor: pointer; padding: 0 !important; min-height: 0 !important; height: auto !important; width: auto !important; text-transform: none; letter-spacing: 0; }
-  .sidebar-accounts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 26vh; overflow-y: auto; }
-  .sidebar-accounts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px; font-size: var(--t1); }
-  .sidebar-accounts li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #F6EAD6; }
-  .sidebar-accounts li strong, .sidebar-accounts-total strong { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: #F6EAD6; }
-  .sidebar-accounts .neg { color: #FF9C94 !important; }
-  .sidebar-accounts-rest span { color: rgba(246, 234, 214, .65) !important; font-size: var(--t1); }
-  .sidebar-accounts-total { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(201, 162, 90, .35); font-size: var(--t2); font-weight: 800; color: #D9B56B; }
-  .sidebar-accounts-total strong { font-size: var(--t2); }
-  .values-hidden .sidebar-accounts [data-money] { color: transparent !important; text-shadow: 0 0 8px #F6EAD6 !important; user-select: none; }
+  /* perfil no rodapé da barra; o menu dele abre para cima */
+  html body #root .sidebar:not(#_):not(#__) .sidebar-user-zone { display: block !important; margin: 8px 0 0 !important; padding: 8px 0 0 !important; border: 0 !important; border-top: 1px solid #E6DFCC !important; background: none !important; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-profile-area { position: relative !important; display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+  html body #root .sidebar:not(#_):not(#__) button.profile-menu-trigger { display: grid !important; grid-template-columns: auto minmax(0, 1fr) 16px !important; align-items: center !important; gap: 12px !important; width: 100% !important; min-height: 56px !important; margin: 0 !important; padding: 8px !important; text-align: left !important; border: 0 !important; border-radius: 16px !important; background: transparent !important; box-shadow: none !important; }
+  html body #root .sidebar:not(#_):not(#__) button.profile-menu-trigger:hover { background: #F5EFE0 !important; }
+  html body #root .sidebar:not(#_):not(#__) .profile-menu-trigger .user-avatar { width: 40px !important; height: 40px !important; font-size: var(--t2) !important; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-couple-avatars { display: flex !important; flex-direction: row !important; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-couple-avatars .user-avatar { width: 36px !important; height: 36px !important; margin: 0 !important; font-size: var(--t1) !important; }
+  html body #root .sidebar:not(#_):not(#__) .sidebar-couple-avatars .user-avatar + .user-avatar { margin-left: -16px !important; }
+  html body #root .sidebar:not(#_):not(#__) .profile-trigger-copy { display: grid !important; min-width: 0 !important; gap: 0 !important; }
+  html body #root .sidebar:not(#_):not(#__) .profile-trigger-copy strong { color: #0F1B4D !important; font-size: var(--t2) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html body #root .sidebar:not(#_):not(#__) .profile-trigger-copy span { color: #5B6385 !important; font-size: var(--t1) !important; }
+  html body #root .sidebar:not(#_):not(#__) .profile-chevron { display: block !important; transform: rotate(180deg); color: #5B6385 !important; }
+  html body #root .sidebar:not(#_):not(#__) .profile-space-menu { top: auto !important; bottom: calc(100% + 8px) !important; left: 0 !important; right: auto !important; width: 264px !important; max-height: calc(100dvh - 120px); overflow-y: auto; z-index: 400 !important; }
+  html body #root .sidebar:not(#_):not(#__) .profile-space-menu::after { display: none !important; }
 
-  html body #root .sidebar .sidebar-footer .mode-button { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important; width: 100% !important; min-height: 46px !important; padding: 0 16px !important; font-size: var(--t2) !important; font-weight: 700 !important; white-space: nowrap !important; }
-  html body #root .sidebar .sidebar-footer .mode-button > span { display: inline !important; }
+  /* busca e sininho: no alto da área principal, à direita do título */
+  html body #root .desk-topo { position: relative; z-index: 5; display: flex; justify-content: flex-end; align-items: center; gap: 12px; height: 48px; margin: 0 0 -48px !important; pointer-events: none; }
+  html body #root .desk-topo > * { pointer-events: auto; }
+  /* telas de coluna estreita (Configurações, Assistente...): linha própria, para nunca cobrir o cabeçalho delas */
+  html body #root .main-content:has(> i.hero-home):not(:has(> .ca)) > .desk-topo { margin-bottom: 0 !important; }
+  html body #root .desk-topo:not(#_):not(#__) .busca-abrir { display: flex; align-items: center; gap: 8px; width: 264px !important; height: 44px !important; padding: 0 8px 0 16px !important; border: 1px solid #E6DFCC !important; border-radius: 22px !important; background: #fff !important; color: #4B5570 !important; font-size: var(--t2) !important; font-weight: 500; }
+  html body #root .desk-topo:not(#_):not(#__) .busca-abrir:hover { border-color: #C9A24A !important; }
+  html body #root .desk-topo:not(#_):not(#__) .busca-abrir > span { display: block; flex: 1; text-align: left; color: inherit !important; }
+  html body #root .desk-topo:not(#_):not(#__) .busca-abrir > kbd { display: block; padding: 4px 8px; border-radius: 12px; background: #F5EFE0; color: #6B4E0E; font: inherit; font-size: var(--t1); }
+  html body #root .desk-topo:not(#_):not(#__) .sino { width: 44px !important; height: 44px !important; border: 1px solid #E6DFCC !important; background: #fff !important; }
+  html body #root .avisos:not(#_):not(#__) { justify-content: flex-end; padding: 80px 32px 0 0; }
 
-  /* ---------- área principal: largura máxima ~1200px ---------- */
-  html body #root .main-content { grid-column: 2 !important; width: min(100%, 1264px) !important; margin-inline: auto !important; padding: 24px 32px 56px !important; min-width: 0 !important; overflow-x: clip !important; box-sizing: border-box !important; }
+  /* ---------- área principal: conteúdo de até 1280px, centralizado ---------- */
+  html body #root .main-content { grid-column: 2 !important; width: min(100%, 1344px) !important; margin-inline: auto !important; padding: 24px 32px 56px !important; min-width: 0 !important; overflow-x: clip !important; box-sizing: border-box !important; }
   html body #root .main-content > * { min-width: 0; max-width: 100%; }
 
   /* cabeçalho das telas internas (tudo que não é Início): título à esquerda, saldo à direita */
-  html body #root .hero:not(:has(.desk-kpis)) { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 24px !important; min-height: 0 !important; padding: 0 0 16px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-  html body #root .hero:not(:has(.desk-kpis)) .hero-copy .user-avatar, html body #root .hero:not(:has(.desk-kpis)) .hero-copy .couple-avatars, html body #root .hero:not(:has(.desk-kpis)) .hero-copy .eyebrow { display: none !important; }
-  html body #root .hero:not(:has(.desk-kpis)) .hero-copy h1 { font-size: var(--t3) !important; }
-  html body #root .hero:not(:has(.desk-kpis)) .balance-focus { width: auto !important; min-width: 280px !important; max-width: 420px !important; padding: 8px 16px !important; }
-  html body #root .hero:not(:has(.desk-kpis)) .balance-focus strong { font-size: var(--t3) !important; white-space: nowrap !important; }
+  html body #root .hero:not(:has(.azul)) { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 24px !important; min-height: 0 !important; padding: 0 0 16px !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+  html body #root .hero:not(:has(.azul)) .hero-copy .user-avatar, html body #root .hero:not(:has(.azul)) .hero-copy .couple-avatars, html body #root .hero:not(:has(.azul)) .hero-copy .eyebrow { display: none !important; }
+  html body #root .hero:not(:has(.azul)) .hero-copy h1 { font-size: var(--t3) !important; }
+  html body #root .hero:not(:has(.azul)) .balance-focus { width: auto !important; min-width: 280px !important; max-width: 420px !important; padding: 8px 16px !important; }
+  html body #root .hero:not(:has(.azul)) .balance-focus strong { font-size: var(--t3) !important; white-space: nowrap !important; }
   html body #root .hero .balance-value { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 16px !important; width: 100% !important; }
 
   /* ---------- Início: linha de cartões + grade de 2 colunas ---------- */
@@ -95,26 +89,16 @@
   html body #root .hero:has(.desk-kpis) .hero-copy { grid-column: 1 / span 3 !important; grid-row: 1 !important; align-self: center !important; }
   html body #root .hero:has(.desk-kpis) .hero-copy .user-avatar, html body #root .hero:has(.desk-kpis) .hero-copy .couple-avatars, html body #root .hero:has(.desk-kpis) .hero-copy .eyebrow, html body #root .hero:has(.desk-kpis) .hero-copy p { display: none !important; }
   html body #root .hero:has(.desk-kpis) .hero-copy h1 { font-size: var(--t3) !important; margin: 0 !important; }
-  html body #root .hero:has(.desk-kpis) .scope-pills { grid-column: 4 !important; grid-row: 1 !important; justify-self: end !important; align-self: center !important; display: flex !important; gap: 8px !important; margin: 0 !important; }
   html body #root .hero:has(.desk-kpis) .balance-focus { grid-column: 1 !important; grid-row: 2 !important; width: auto !important; min-width: 0 !important; max-width: none !important; justify-self: stretch !important; padding: 16px 16px !important; border: 1.5px solid #C9A25A !important; border-radius: 18px !important; background: #151D4A !important; box-sizing: border-box !important; text-align: left !important; }
-  html body #root .hero:has(.desk-kpis) .balance-focus .balance-label { justify-content: flex-start !important; }
   html body #root .hero:has(.desk-kpis) .balance-focus strong { font-size: var(--t4) !important; line-height: 1.1 !important; white-space: nowrap !important; font-variant-numeric: tabular-nums; }
   html body #root .hero:has(.desk-kpis) .balance-focus small { padding-left: 0 !important; margin-top: 8px !important; white-space: normal !important; }
   html body #root .hero .desk-kpis { display: contents !important; }
-  html body #root .hero .desk-kpi { grid-row: 2 !important; display: grid !important; align-content: center !important; gap: 8px !important; padding: 16px 16px !important; border: 1px solid rgba(201, 162, 90, .6) !important; border-radius: 18px !important; background: #151D4A !important; color: #F6EAD6 !important; min-width: 0 !important; box-sizing: border-box !important; }
-  html body #root .hero .desk-kpi span { font-size: var(--t1); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #D9B56B; }
-  html body #root .hero .desk-kpi strong { font-size: var(--t3); font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; color: #F6EAD6; }
-  html body #root .hero .desk-kpi.income strong { color: #7FE3B4; }
-  html body #root .hero .desk-kpi.expense strong { color: #FF9C94; }
-  html body #root .hero .desk-kpi.forecast.neg strong { color: #FF9C94; }
-  html body #root .hero .desk-kpi small { font-size: var(--t1); color: rgba(246, 234, 214, .7); }
 
   /* corpo da home: lançamentos recentes (2/3) + lateral (1/3) */
   html body #root .main-content:has(.desk-kpis) { display: grid !important; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) !important; gap: 16px !important; align-items: start !important; }
   html body #root .main-content:has(.desk-kpis) > * { grid-column: 1 / -1; margin: 0 !important; }
   html body #root .main-content:has(.desk-kpis) > .recent-panel, html body #root .main-content:has(.desk-kpis) > .home-split { grid-column: 1 !important; }
   html body #root .main-content:has(.desk-kpis) > .home-side { display: grid !important; grid-column: 2 !important; grid-row: span 2 !important; gap: 16px !important; align-content: start !important; }
-  html body #root .main-content:has(.desk-kpis) > .home-split { grid-template-columns: 1fr !important; }
 
   /* botões redondos agrupados */
   html body #root .home-hero { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 16px 24px !important; padding: 16px 24px !important; border: 1px solid rgba(201, 162, 90, .45) !important; border-radius: 999px !important; background: #151D4A !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
@@ -130,15 +114,6 @@
   html body #root .home-side .side-panel { padding: 16px 16px !important; }
   .home-side .panel-head { flex-wrap: wrap !important; gap: 8px 8px !important; align-items: flex-start !important; }
   .home-side .panel-head h2 { white-space: normal !important; overflow-wrap: anywhere; }
-  .side-list, .side-bars { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
-  .side-list li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: var(--t2); color: #F6EAD6; }
-  .side-date { white-space: nowrap; font-size: var(--t1); font-weight: 800; text-transform: uppercase; color: #D9B56B; }
-  .side-name { overflow-wrap: anywhere; min-width: 0; }
-  .side-list strong, .side-bars strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .side-bars li { display: grid; gap: 4px; font-size: var(--t2); color: #F6EAD6; }
-  .side-bars li > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .side-bars li > i { display: block; height: 7px; border-radius: 99px; background: linear-gradient(90deg, #C9A25A, #E3C079); }
-  .values-hidden .home-side [data-money], .values-hidden .desk-kpi [data-money] { color: transparent !important; text-shadow: 0 0 8px #F6EAD6 !important; user-select: none; }
 
   /* ---------- tabelas (Lançamentos): rolagem só dentro do cartão ---------- */
   html body #root .transaction-statement { overflow-x: auto !important; max-width: 100% !important; }
@@ -182,9 +157,7 @@ html body #root .main-content .planning-cta span, html body #root .main-content 
 @media (min-width: 1024px) and (max-width: 1279px) {
   html body #root .hero:has(.desk-kpis) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; grid-template-rows: auto auto auto !important; }
   html body #root .hero:has(.desk-kpis) .hero-copy { grid-column: 1 / span 2 !important; }
-  html body #root .hero:has(.desk-kpis) .scope-pills { grid-column: 3 !important; }
   html body #root .hero:has(.desk-kpis) .balance-focus { grid-column: 1 / -1 !important; grid-row: 2 !important; }
-  html body #root .hero .desk-kpi { grid-row: 3 !important; }
   html body #root .main-content { padding-inline: 24px !important; }
 }
 
@@ -198,4 +171,184 @@ html body #root .main-content .planning-cta span, html body #root .main-content 
   html body #root .main-content .hero.hero-home .home-actionrow .hero-quick { display: flex !important; justify-content: flex-start !important; gap: 24px !important; }
   html body #root .main-content .hero.hero-home .home-actionrow .round-action { width: 92px !important; }
   html body #root .main-content .hero.hero-home .home-actionrow .round-label { white-space: nowrap !important; font-size: var(--t1) !important; }
+}
+
+/* ---------- Modelo "azul esticado" (aprovado em 02/01/2027) ---------- */
+@media (min-width: 1024px) {
+  /* título da tela: espaço para a busca e o sininho */
+  html body #root .main-content .hero:not(#_):not(#__) .hero-copy { min-height: 48px; padding-right: 352px !important; box-sizing: border-box; }
+
+  /* Início: o azul ocupa a largura toda e guarda todos os valores */
+  html body #root .hero .balance-focus:not(#_):not(#__) > .saldo-card.azul { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 2fr) minmax(0, 1.1fr); align-items: stretch; max-width: none; padding: 24px 32px; border-radius: 24px; background: linear-gradient(120deg, #0A1F44 0%, #0F2A5C 55%, #1B3A78 100%) !important; }
+  html body #root .hero .balance-focus .saldo-card.azul:not(#_):not(#__)::before { display: none !important; }
+  html body #root .hero .balance-focus .saldo-card.azul:not(#_):not(#__)::after { background: url("./assets/simbolo-oficial-dourado.webp") no-repeat right 24px bottom 16px / 64px auto; opacity: .22; }
+  .azul-saldo, .azul-vencer { min-width: 0; }
+  .azul-saldo { padding-right: 24px; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .saldo-value { max-width: 100% !important; margin: 4px 0 4px !important; }
+  html body #root .hero .azul:not(#_):not(#__) .azul-previsto { margin: 0 0 12px !important; color: #C7D2E6 !important; font-size: var(--t1) !important; line-height: 1.4 !important; }
+  html body #root .hero .azul:not(#_):not(#__) .azul-previsto b { color: #fff !important; white-space: nowrap; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .saldo-trend { gap: 8px; margin: 0; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .saldo-trend .azul-pilula { position: relative; width: auto !important; min-width: 0 !important; height: 32px !important; min-height: 32px !important; margin: 0 !important; padding: 0 16px !important; border: 1px solid rgba(255, 255, 255, .28) !important; border-radius: 16px !important; background: rgba(255, 255, 255, .12) !important; box-shadow: none !important; color: #fff !important; font-size: var(--t1) !important; font-weight: 700 !important; cursor: pointer; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .saldo-trend .azul-pilula[aria-pressed="true"] { border-color: #E8C873 !important; background: #E0B455 !important; color: #0F1B4D !important; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .saldo-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; border: 0; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) :is(.saldo-item, .saldo-item + .saldo-item) { padding: 0 16px 0 24px; border-left: 1px solid rgba(255, 255, 255, .18) !important; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .saldo-item > span:last-child { gap: 4px; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) :is(.saldo-item, .azul-vencer) strong { display: block; margin: 0 !important; font-size: var(--t3) !important; line-height: 1.3 !important; font-weight: 800 !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .saldo-item strong:is(.is-long, .is-longer) { font-size: var(--t2) !important; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .income strong { color: #7FE3B4 !important; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .expense strong { color: #FFB4A8 !important; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) small { display: flex; align-items: center; gap: 4px; color: #C7D2E6 !important; font-size: var(--t1) !important; }
+  html body #root .hero .azul .azul-vencer:not(#_) { display: grid; align-content: start; justify-items: start; gap: 4px; padding-left: 24px; border-left: 1px solid rgba(255, 255, 255, .18); }
+  html body #root .hero .balance-focus .azul .azul-vencer > span:not(#_):not(#__) { margin: 0 !important; color: #C7D2E6 !important; font-size: var(--t1) !important; font-weight: 500 !important; }
+  html body #root .hero .balance-focus .azul .azul-vencer > strong:not(#_):not(#__) { color: #fff !important; }
+  html body #root .hero .azul .azul-vencer > button:not(#_):not(#__) { width: auto !important; height: 40px !important; min-height: 40px !important; margin: 8px 0 0 !important; padding: 0 16px !important; border: 1px solid rgba(255, 255, 255, .34) !important; border-radius: 20px !important; background: rgba(255, 255, 255, .16) !important; box-shadow: none !important; color: #fff !important; font-size: var(--t1) !important; font-weight: 700 !important; white-space: nowrap; cursor: pointer; }
+  html body #root .hero .azul .azul-vencer > button:not(#_):not(#__):hover { background: rgba(255, 255, 255, .26) !important; }
+  html body #root .hero .azul :is(.azul-pilula, .azul-vencer > button):not(#_):not(#__):focus-visible { outline: 3px solid #E8C873 !important; outline-offset: 2px !important; }
+
+  /* Lançamentos e Relatórios: o azul também vai até o fim da largura */
+  html body #root .hero:not(:has(.azul)) .balance-focus:not(#_):not(#__) { max-width: none !important; padding: 0 !important; }
+  html body #root .hero:not(:has(.azul)) .balance-focus:not(#_):not(#__) > .saldo-card { max-width: none; border-radius: 24px; }
+
+  html body #root .hero:not(:has(.azul)):has(.saldo-card):not(#_):not(#__) { margin-bottom: 16px !important; }
+  /* valor de 8 dígitos ou mais: menos respiro na coluna para caber inteiro */
+  html body #root .hero .balance-focus .azul:not(#_):not(#__):not(#___) .saldo-item:has(.is-longer) { padding: 0 4px 0 16px; }
+  html body #root .main-content .panel-head:has(+ .empty-state):not(#_):not(#__):not(#___) { margin-bottom: 16px !important; }
+  /* quantidade não é dinheiro: não borra com o olho fechado */
+  html body #root .hero .balance-focus .azul .azul-vencer > :is(strong, small):not(#_):not(#__):not(#___) { filter: none !important; }
+  html body #root .hero .azul:not(#_):not(#__) .azul-previsto b { display: inline !important; }
+  html body #root .hero .azul .saldo-item small:not(#_):not(#__) { display: flex !important; align-items: center; gap: 4px; }
+  html body #root .hero .azul .saldo-item small > svg:not(#_):not(#__) { position: static; flex: none; margin: 0; vertical-align: middle; transform: none; }
+  html body #root .profile-space-menu > .profile-menu-divider:last-child { display: none; }
+
+  /* fileira de ações: uma caixa branca, botões iguais */
+  html body #root .main-content .hero.hero-home .home-actionrow:not(#_):not(#__) { grid-column: 1 / -1; padding: 16px; border: 1px solid #E6DFCC; border-radius: 24px; background: #fff; }
+  html body #root .main-content .hero.hero-home .home-actionrow .hero-quick:not(#_):not(#__) { display: grid !important; grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px !important; margin: 0 !important; }
+  html body #root .main-content .hero.hero-home .home-actionrow .round-action:not(#_):not(#__) { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: center !important; gap: 8px !important; width: 100% !important; height: 48px !important; min-height: 48px !important; padding: 0 8px !important; border: 1px solid #E6DFCC !important; border-radius: 24px !important; background: #F8F5EC !important; box-shadow: none !important; }
+  html body #root .main-content .hero.hero-home .home-actionrow .round-action:not(#_):not(#__):hover { border-color: #C9A24A !important; background: #F5EFE0 !important; }
+  html body #root .main-content .hero.hero-home .home-actionrow .round-icon:not(#_):not(#__) { display: grid !important; place-items: center !important; flex: none; width: 20px !important; height: 20px !important; background: none !important; box-shadow: none !important; color: #0F1B4D !important; }
+  html body #root .main-content .hero.hero-home .home-actionrow .round-icon:not(#_):not(#__) svg { width: 20px; height: 20px; }
+  html body #root .main-content .hero.hero-home .home-actionrow .round-label:not(#_):not(#__) { font-size: var(--t1) !important; white-space: nowrap !important; }
+
+  /* corpo: lançamentos recentes (maior) + contas, vencimentos e gastos */
+  html body #root .main-content:has(.desk-kpis):not(#_):not(#__) { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr) !important; grid-auto-rows: auto; }
+  html body #root .main-content:has(.desk-kpis):not(#_):not(#__) > .desk-topo { margin-bottom: -64px !important; }
+  html body #root .main-content:has(.desk-kpis):not(#_):not(#__) > .home-side { grid-row: span 3 !important; }
+  html body #root .main-content:has(.desk-kpis):not(#_):not(#__) > :is(.recent-panel, .meta-mes-area, .dashboard-grid) { grid-column: 1 !important; margin: 0 !important; }
+  html body #root .main-content:has(.desk-kpis):not(:has(.meta-mes)):not(#_):not(#__):not(#___) > .home-side { grid-row: span 2 !important; }
+  html body #root .main-content:has(.desk-kpis):not(#_):not(#__) > .dashboard-grid { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; align-self: stretch; }
+  html body #root .main-content:has(.desk-kpis):not(#_):not(#__) > .dashboard-grid > * { margin: 0 !important; }
+  html body #root .main-content:has(.desk-kpis):not(#_):not(#__) > .home-side { display: flex !important; flex-direction: column; align-self: stretch; }
+  html body #root .home-side .side-panel:not(#_):not(#__):last-child { flex: 1; }
+  html body #root .main-content:has(.desk-kpis):not(#_):not(#__) > .dashboard-grid ~ .quick-start, html body #root .main-content:has(.desk-kpis):not(#_):not(#__) > .stats-grid, html body #root .main-content:has(.desk-kpis):not(#_):not(#__) > .stats-grid ~ :not(.dashboard-grid) { order: 1; }
+  html body #root .main-content .recent-panel:not(#_):not(#__) { margin: 0 !important; padding: 16px 24px !important; border: 1px solid #E6DFCC !important; border-radius: 24px !important; background: #fff !important; }
+  html body #root .home-side .side-panel:not(#_):not(#__) { margin: 0 !important; padding: 16px 24px !important; border-radius: 24px !important; }
+  html body #root .home-side:not(#_):not(#__) .panel-head { display: flex !important; flex-flow: row nowrap !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important; min-height: 40px; margin: 0 !important; padding: 0 !important; border: 0 !important; }
+  html body #root .home-side:not(#_):not(#__) .panel-head h2 { margin: 0 !important; color: #0F1B4D !important; font-size: var(--t2) !important; font-weight: 800 !important; }
+  html body #root .home-side:not(#_):not(#__) .panel-head small { color: #5B6385 !important; font-size: var(--t1) !important; }
+  html body #root .home-side:not(#_):not(#__) .text-action { width: auto !important; min-height: 40px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: #8F6510 !important; font-size: var(--t1) !important; font-weight: 700 !important; }
+  .side-contas, .side-list, .side-bars { list-style: none; margin: 0; padding: 0; display: grid; color: #0F1B4D; }
+  .side-contas li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid #EFEADB; }
+  .side-contas li:first-child { border-top: 0; }
+  .side-contas .bank-mark { display: grid; place-items: center; overflow: hidden; width: 40px; height: 40px; box-sizing: border-box; border-radius: 50%; background: var(--dot, #fff); color: #fff; font-size: var(--t2); font-weight: 800; }
+  .side-contas .bank-mark.has-logo { border: 1px solid #E6DFCC; background: #fff; }
+  .side-contas .bank-mark img { width: 100%; height: 100%; object-fit: contain; }
+  html body #root .side-contas .bank-mark:not(#_):not(#__) { color: #fff !important; }
+  html body #root .side-contas .bank-mark svg:not(#_):not(#__) { width: 20px; height: 20px; color: #E8C873 !important; }
+  .side-contas span { display: grid; min-width: 0; }
+  .side-contas b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t2); font-weight: 700; }
+  .side-contas small { color: #5B6385; font-size: var(--t1); }
+  .home-side li strong { white-space: nowrap; font-size: var(--t2); font-weight: 700; font-variant-numeric: tabular-nums; color: #0F1B4D; }
+  .side-list { gap: 8px; }
+  .side-list li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; font-size: var(--t2); }
+  .side-date { color: #8A6414; font-size: var(--t1); font-weight: 800; }
+  .side-name { min-width: 0; overflow-wrap: anywhere; }
+  .side-bars { gap: 12px; }
+  .side-bars li { display: grid; gap: 4px; font-size: var(--t2); }
+  .side-bars li > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .side-bars li > i { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: #EFEADB; }
+  .side-bars li > i b { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #C9A24A, #E0B455); }
+
+  /* blocos de baixo: números do mês em linha; o saldo já está no azul, não repete */
+  html body #root .main-content:has(.desk-kpis) .stats-grid:not(#_):not(#__) { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 16px !important; }
+  html body #root .main-content:has(.desk-kpis) .stats-grid:not(#_):not(#__) > .stat-card:first-child { display: none !important; }
+  html body #root .main-content:has(.desk-kpis) .stats-grid:not(#_):not(#__) > .stat-card { display: grid; grid-template-columns: minmax(0, 1fr) !important; align-content: start !important; gap: 8px !important; min-height: 0 !important; padding: 16px !important; }
+  html body #root .main-content:has(.desk-kpis) .stats-grid:not(#_):not(#__) > .stat-card strong { white-space: nowrap !important; }
+
+  /* Planejamento: metas e limites na coluna maior; resumo, mentor e compras ao lado */
+  .plan-colunas { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .plan-colunas > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  html body #root .plan-colunas:not(#_):not(#__) > div > *, html body #root #planejar-compra:not(#_):not(#__) > .panel { margin: 0 !important; }
+  html body #root .plan-colunas .plan-summary-cols:not(#_):not(#__) { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)) !important; }
+  html body #root .plan-colunas .plan-summary-cols:not(#_):not(#__) strong { white-space: nowrap; }
+  html body #root .plan-colunas .pc-form .pc-value:not(#_):not(#__) input { min-height: 48px !important; height: 48px !important; }
+  html body #root .plan-colunas .purchase-plan-form:not(#_):not(#__) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: end !important; gap: 12px !important; }
+  html body #root .plan-colunas .purchase-plan-form:not(#_):not(#__) > :is(:first-child, button) { grid-column: 1 / -1 !important; }
+  html body #root .main-content .plan-summary:not(#_):not(#__) > h2 { margin-top: 0 !important; }
+  html body #root .main-content .planning-wallet .mentor-inicio button:not(#_):not(#__) { height: auto !important; min-height: 48px !important; padding: 8px 12px !important; }
+  html body #root .main-content .purchase-check:not(#_):not(#__) .panel-head { display: grid !important; grid-template-columns: 44px minmax(0, 1fr) !important; align-items: center !important; gap: 12px !important; }
+  html body #root .main-content .purchase-check:not(#_):not(#__) .pc-form { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: end !important; gap: 12px !important; }
+  html body #root .main-content .purchase-check:not(#_):not(#__) .pc-form > :is(:first-child, button) { grid-column: 1 / -1; }
+
+  /* Contas: abas à esquerda da busca, total no subtítulo e três cards por linha */
+  html body #root .ca:not(#_) .ca-abas { width: calc(100% - 352px); max-width: 480px; }
+  html body #root .multi-accounts-head:not(#_):not(#__) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .panel-head { display: contents !important; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .panel-head .eyebrow { display: none !important; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .multi-head-actions { grid-column: 2; grid-row: 1 / span 2; display: flex !important; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .multi-head-actions button { min-height: 44px !important; padding: 0 20px !important; border-radius: 22px !important; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .multi-accounts-total { grid-column: 1; grid-row: 2; display: flex !important; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 !important; padding: 0 !important; background: none !important; border-radius: 0; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .multi-accounts-total span { color: #4B5570 !important; font-size: var(--t2); font-weight: 500; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .multi-accounts-total strong { color: #0F1B4D !important; font-size: var(--t2); font-weight: 800; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .multi-accounts-total small { flex: 1 0 100%; color: #5B6385 !important; font-size: var(--t1); }
+  html body #root .multi-accounts-head:not(#_):not(#__):not(#___) .multi-eye.multi-eye { position: relative; top: 0; right: 0; order: 1; border-color: #C9A24A !important; background: #fff !important; color: #0F1B4D !important; }
+  html body #root .multi-accounts-head:not(#_):not(#__):not(#___) .multi-eye.multi-eye :is(svg, svg *) { color: #0F1B4D !important; stroke: #0F1B4D !important; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .multi-accounts-total small { order: 2; }
+  html body #root .multi-accounts-head:not(#_):not(#__) .multi-requests-btn { grid-column: 1 / -1; margin: 12px 0 0; }
+  .multi-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  html body #root .multi-grade .multi-account-list:not(#_):not(#__) { display: contents; }
+  html body #root .multi-grade .multi-account-list:not(#_) > li { min-width: 0; margin: 0 !important; }
+  html body #root .multi-grade .multi-account-list:not(#_) > li.is-open { grid-column: 1 / -1; }
+  .multi-grade:has(li.is-open) { grid-auto-flow: dense; }
+  html body #root .multi-accounts .multi-account-tiles:not(#_) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html body #root .multi-accounts .multi-account-tiles button:not(#_):not(#__) { display: flex; align-items: center; justify-content: center; padding: 0 16px; }
+  html body #root .multi-accounts-head button:not(#_):not(#__) { align-items: center; }
+  html body #root .multi-accounts-head button > svg:first-child:not(#_):not(#__) { align-self: center; margin: 0; vertical-align: middle; }
+  html body #root .multi-grade .multi-account-list:not(#_) > li:not(.is-open) { display: grid; }
+  html body #root .multi-grade .multi-account-row { height: 100%; }
+  html body #root .multi-accounts .multi-grade button.multi-account-card:not(#_):not(#__) { grid-template: "marca titulo seta" auto "valor valor valor" 1fr "previsto previsto previsto" auto / 48px minmax(0, 1fr) 20px; align-content: start; align-items: center; gap: 12px; height: 100% !important; min-height: 176px !important; padding: 20px 24px !important; border-radius: 24px; }
+  html body #root .multi-accounts .multi-grade .multi-account-card .multi-account-icon:not(#_):not(#__) { grid-area: marca; width: 48px; height: 48px; }
+  html body #root .multi-accounts .multi-grade .multi-account-card .multi-account-title:not(#_):not(#__) { grid-area: titulo; padding-right: 24px; }
+  html body #root .multi-accounts .multi-grade .multi-account-card > svg { grid-area: seta; align-self: end; }
+  html body #root .multi-accounts .multi-grade .multi-account-card .multi-account-amount:not(#_):not(#__) { grid-area: valor; justify-self: start; align-self: end; margin: 0 !important; font-size: var(--t4) !important; line-height: 1.15 !important; }
+  html body #root .multi-accounts .multi-grade .multi-previsto:not(#_):not(#__) { grid-area: previsto; color: #5B6385 !important; font-size: var(--t1) !important; font-weight: 500 !important; text-align: left; }
+  html body #root .multi-accounts .multi-grade .multi-previsto:not(#_):not(#__) b { color: #0F1B4D !important; }
+  html body #root .multi-accounts .multi-grade .multi-drag-handle:not(#_):not(#__) { top: 8px; right: 8px; bottom: auto; left: auto; }
+  html body #root .multi-accounts .multi-grade .multi-nova:not(#_):not(#__) { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 176px; border: 2px dashed #C9A24A !important; border-radius: 24px !important; background: transparent !important; box-shadow: none !important; color: #0F1B4D !important; font-size: var(--t2) !important; font-weight: 700 !important; cursor: pointer; }
+  html body #root .multi-accounts .multi-grade .multi-nova:not(#_):not(#__):hover { background: #fff !important; }
+  .multi-resumo, .multi-faixa { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border: 1px solid #E6DFCC; border-radius: 24px; background: #fff; color: #0F1B4D; }
+  .multi-resumo { grid-column: 1 / -1; }
+  .multi-faixa { grid-column: 1 / -1; background: #F5EFE0; }
+  .multi-resumo span { display: grid; gap: 4px; color: #5B6385; font-size: var(--t1); }
+  .multi-resumo strong { color: #0F1B4D; font-size: var(--t3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .multi-resumo strong.negative { color: #C5352B; }
+  .multi-resumo > i { color: #8A6414; font-size: var(--t3); font-style: normal; font-weight: 700; }
+  .multi-faixa p { display: grid; gap: 4px; margin: 0; }
+  .multi-faixa strong { font-size: var(--t2); }
+  .multi-faixa small { color: #5B6385; font-size: var(--t1); }
+  html body #root .multi-faixa button:not(#_):not(#__) { display: inline-flex; align-items: center; gap: 8px; width: auto !important; min-height: 44px !important; padding: 0 20px !important; border: 0 !important; border-radius: 22px !important; background: #0F1B4D !important; color: #fff !important; font-size: var(--t1) !important; font-weight: 700 !important; white-space: nowrap; cursor: pointer; }
+}
+
+/* 1024–1199: o azul vira duas linhas (saldo em cima) para nenhum valor cortar */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  html body #root .hero .balance-focus:not(#_):not(#__) > .saldo-card.azul { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr); row-gap: 20px; padding: 24px; }
+  html body #root .hero .azul .azul-saldo { grid-column: 1 / -1; padding: 0; }
+  html body #root .hero .balance-focus .azul:not(#_):not(#__) .saldo-item:first-child { padding-left: 0; border-left: 0 !important; }
+  html body #root .main-content .hero.hero-home .home-actionrow .hero-quick:not(#_):not(#__) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  html body #root .main-content:has(.desk-kpis) .stats-grid:not(#_):not(#__) { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  html body #root .main-content:has(.desk-kpis) .stats-grid:not(#_):not(#__) > .stat-card { grid-column: span 2; }
+  html body #root .main-content:has(.desk-kpis) .stats-grid:not(#_):not(#__) > .stat-card:nth-child(n + 5) { grid-column: span 3; }
+  html body #root .multi-accounts .multi-grade .multi-account-card .multi-account-amount:not(#_):not(#__) { font-size: var(--t3) !important; }
+  html body #root .multi-accounts .multi-grade button.multi-account-card:not(#_):not(#__) { grid-template: "marca titulo titulo" auto "valor valor seta" 1fr "previsto previsto previsto" auto / 40px minmax(0, 1fr) 20px; padding: 16px !important; }
+  html body #root .multi-accounts .multi-grade .multi-account-card .multi-account-icon:not(#_):not(#__) { width: 40px; height: 40px; }
+  html body #root .multi-accounts .multi-grade .multi-account-card .multi-account-title:not(#_):not(#__) { padding-right: 12px; }
 }

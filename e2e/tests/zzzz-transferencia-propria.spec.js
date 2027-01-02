@@ -35,7 +35,9 @@ test("PAN → Nubank lançado como despesa e receita sai do cartão; o que é re
  await expect(rotulo).toContainText("Saldo total"); await expect(cartao.locator(".saldo-value")).toHaveText(antes);
  // "Gastos por categoria", na mesma tela, segue a mesma regra: em Outro só fica o que foi para Célia.
  const lateral = page.locator(".home-side .side-panel").last();
- await expect(lateral).toContainText(/300,00/); await expect(lateral).toContainText(/50,00/); await expect(lateral).not.toContainText(/728,32|678,32/);
+ // O quadro só aparece no computador; no celular ele nunca foi visível e agora nem é montado.
+ if (info.project.name === "mobile") await expect(lateral).toHaveCount(0);
+ else { await expect(lateral).toContainText(/300,00/); await expect(lateral).toContainText(/50,00/); await expect(lateral).not.toContainText(/728,32|678,32/); }
  const { transactions } = (await call(eq, `/api/spaces/${eu.spaceId}/transactions`)).body;
  expect(transactions.filter((t) => t.amount === 678.32).map((t) => t.type).sort()).toEqual(["despesa", "receita"]);
  if (dir) { fs.mkdirSync(dir, { recursive: true }); 

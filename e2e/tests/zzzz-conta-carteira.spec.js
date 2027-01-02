@@ -26,7 +26,7 @@ test("Carteira e Cofre: criar com saldo, lançar, transferir nos dois sentidos e
  const onde = tela.getByRole("group", { name: "Onde fica o dinheiro" });
 
  // Carteira: sem banco nem tipo, nome opcional, não vira principal sozinha.
- await page.getByRole("button", { name: /Nova conta/ }).click();
+ await page.getByRole("button", { name: /Nova conta/ }).first().click();
  await expect(onde.getByRole("button", { name: "Banco" })).toHaveAttribute("aria-pressed", "true");
  await print(page, info, "nova-conta-banco");
  await onde.getByRole("button", { name: "Carteira" }).click();
@@ -44,7 +44,7 @@ test("Carteira e Cofre: criar com saldo, lançar, transferir nos dois sentidos e
  await expect(cartao(page, "Conta")).toContainText("Principal");
 
  // Cofre com nome próprio, que aparece inteiro no cartão.
- await page.getByRole("button", { name: /Nova conta/ }).click();
+ await page.getByRole("button", { name: /Nova conta/ }).first().click();
  await onde.getByRole("button", { name: "Cofre" }).click();
  await tela.getByLabel("Nome (opcional)").fill("Cofre da empresa");
  await digitar(tela.getByLabel("Saldo inicial"), "70000");
@@ -189,7 +189,7 @@ test("Plano Gratuito: a carteira conta como conta e não fura a trava de 1 conta
  await useActor(context, eu);
  const recusa = await call(page.request, `/api/spaces/${eu.spaceId}/accounts`, { name: "Carteira", balance: 70, kind: "dinheiro", icon: "carteira", bankCode: "" });
  expect(recusa.status).toBe(403); expect(recusa.body.recurso).toBe("multiconta");
- await page.goto("/"); await abrir(page, "Contas"); await page.getByRole("button", { name: /Nova conta/ }).click();
+ await page.goto("/"); await abrir(page, "Contas"); await page.getByRole("button", { name: /Nova conta/ }).first().click();
  await expect(page.getByRole("dialog", { name: "Nova conta" })).toBeVisible();
  await expect(page.getByRole("group", { name: "Onde fica o dinheiro" })).toHaveCount(0);
 });

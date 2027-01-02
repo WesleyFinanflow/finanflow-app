@@ -19,7 +19,8 @@ import { abertura } from "./abertura.js";
 import { TELAS, travado } from "./plano.js";
 import OrionBrand from "./OrionBrand.jsx";
 import { EditedBy, Avatar, ConfirmationModal, DashboardSelect, Empty, PasswordInput, PlanningGuard, DebtPlanPage } from "./app-parts.jsx";
-import { mesAtual, nomeDoMes, totaisDoMes } from "./mes-atual.js";
+import { aVencer, mesAtual, nomeDoMes, totaisDoMes } from "./mes-atual.js";
+import { useDesktop } from "./useDesktop.js";
 import { accountOptions, calculateAccountBalances, defaultAccountId, calculatePrincipalSummary } from "./account-balances.js";
 import { flashSaved, pause, useSaved } from "./saved-flash.js";
 import { Carga } from "./Carga.jsx";
@@ -68,6 +69,8 @@ const Busca = lazy(() => import("./Busca.jsx"));
 const Bloqueio = lazy(() => import("./Bloqueio.jsx"));
 const MentorEducacao = lazy(() => import("./MentorEducacao.jsx"));
 const Lote = lazy(() => import("./Lote.jsx"));
+const soPC = (nome) => { const Peca = lazy(() => import("./Desktop.jsx").then((m) => ({ default: m[nome] }))); return (props) => <Suspense fallback={null}><Peca {...props} /></Suspense>; };
+const Barra = soPC("Barra"), Azul = soPC("Azul"), Lado = soPC("Lado");
 // Na abertura do app a espera é da própria abertura (sem rodinha nem esqueleto); depois dela, vale a regra do Carga.
 function BootLoading({ cover = false, tipo = "spinner" }) {
   const [naAbertura] = useState(abertura.ativa);
@@ -282,6 +285,7 @@ export default function App() {
   const [naoLidos, setNaoLidos] = useState(0);
   // Ctrl+K (ou Cmd+K): abre e fecha a busca. Com outra janela aberta, não faz nada.
   const [buscaAberta, setBuscaAberta] = useState(false);
+  const desktop = useDesktop();
   useEffect(() => {
     const atalho = (event) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || !/^k$/i.test(event.key) || !document.querySelector("main.finanflow-app")) return;
@@ -1108,9 +1112,15 @@ export default function App() {
   const temAviso = Boolean(avisoGeral || announcements.length || dueEntries.length || naoLidos); // a bolinha só acende com aviso de verdade
   const abrirForm = (dados = {}, tipo) => { setActiveMenu("Lançamentos"); setTxForm({ ...createTransactionForm(tipo), ...dados }); setEditingTransactionId(""); setTransactionFormOpen(true); };
   const openNew = () => abrirForm();
+  // Abre no mês do primeiro vencimento; se só há fatura, abre a fatura.
+  const verVencimentos = (lista) => { const item = lista.find((um) => um.type !== "fatura"); if (!item && lista[0]) return abrirCartao({ cardId: lista[0].cardId, mes: lista[0].cardInvoice }); setSelectedMonthKey(item ? item.date.slice(0, 7) : currentMonthKey); goToMenu("Lançamentos"); };
   const bloqueio = { api, user, onUser: setUser, onInicio: () => goToMenu("Início"), onPedir: (plano) => { goToMenu("Configurações"); setPedido(plano); } };
   const telaTravada = travado(user, TELAS[activeMenu]) && TELAS[activeMenu];
   const ligados = { transferir: multiAccount, planejamento: platformFeatures.planejamento !== false, relatorios: platformFeatures.relatorios !== false };
+  const buscaESino = <>
+    <button type="button" className="busca-abrir" aria-label="Pesquisar" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Pesquisar (Ctrl+K)" onClick={() => { setProfileMenuOpen(false); setBuscaAberta(true); }}><Search size={20} aria-hidden="true" /><span>Pesquisar</span><kbd>Ctrl K</kbd></button>
+    <button type="button" className="sino" aria-label={temAviso ? "Avisos: há aviso para ver" : "Avisos"} aria-haspopup="dialog" onClick={() => { setProfileMenuOpen(false); setAvisosAbertos(true); }}><Bell size={20} aria-hidden="true" />{temAviso && <i aria-hidden="true" />}</button>
+  </>;
   return (
     <main className={`finanflow-app ${hideValues ? "values-hidden" : ""}`}>
       <aside className="sidebar">
@@ -1124,7 +1134,7 @@ export default function App() {
           </>)}
         </div>
 
-        <nav className="sidebar-nav">
+        {desktop ? <Barra activeMenu={activeMenu} go={goToMenu} onNew={openNew} onTransfer={openTransfer} ligados={ligados} /> : <nav className="sidebar-nav">
           {menu.filter(({label})=>{const key={Planejamento:"planejamento","Relatórios":"relatorios"}[label];return !key||platformFeatures[key]!==false;}).map(({ label, shortLabel, icon: Icon }) => (
             <button key={label} className={activeMenu === label ? "active" : ""} onClick={() => goToMenu(label)} aria-label={label}>
               <Icon size={20} strokeWidth={2.4} aria-hidden="true" />
@@ -1144,9 +1154,7 @@ export default function App() {
               <span className="nav-label-short">{label === "Configurações" ? "Config." : label === "Espaço do casal" ? "Casal" : label}</span>
             </button>
           ))}
-        </nav>
-
-        <SidebarAccounts accounts={accounts} transactions={transactions} onOpen={() => setActiveMenu("Contas")} />
+        </nav>}
 
         <div className="sidebar-user-zone">
         <div className={`sidebar-profile-area ${profileMenuOpen ? "is-open" : ""}`} ref={profileMenuRef}>
@@ -1168,8 +1176,7 @@ export default function App() {
               {user.isAdmin && <button type="button" className="profile-menu-action admin-link" role="menuitem" onClick={() => { window.history.pushState({}, "", "/admin"); bumpRoute(); }}><Server size={18} aria-hidden="true" />Administração</button>}
             </section>
           )}
-          <button type="button" className="busca-abrir" aria-label="Pesquisar" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" title="Pesquisar (Ctrl+K)" onClick={() => { setProfileMenuOpen(false); setBuscaAberta(true); }}><Search size={20} aria-hidden="true" /><span>Pesquisar</span><kbd>Ctrl K</kbd></button>
-          <button type="button" className="sino" aria-label={temAviso ? "Avisos: há aviso para ver" : "Avisos"} aria-haspopup="dialog" onClick={() => { setProfileMenuOpen(false); setAvisosAbertos(true); }}><Bell size={20} aria-hidden="true" />{temAviso && <i aria-hidden="true" />}</button>
+          {!desktop && buscaESino}
           <button type="button" className="sidebar-profile profile-menu-trigger" aria-label="Abrir menu do perfil" aria-haspopup="menu" aria-expanded={profileMenuOpen} onClick={() => setProfileMenuOpen((open) => !open)}>
             {activeCoupleSpace?.members?.length ? (
               <span className="sidebar-couple-avatars" aria-label="Perfis do casal">
@@ -1188,16 +1195,17 @@ export default function App() {
       </aside>
 
       <section className="main-content">
+        {desktop && <div className="desk-topo">{buscaESino}</div>}
         {platformConfig?.globalNoticeEnabled&&platformConfig.globalNotice&&<div className="platform-notice"><Megaphone size={17}/>{platformConfig.globalNotice}</div>}
         {announcements.slice(0,2).map(notice=><div className="platform-notice" key={notice._id}><Megaphone size={17}/><span><strong>{notice.title}</strong> — {notice.message}</span></div>)}
-        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={hasChoice && saldoComBotao && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && saldoComBotao ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} proprias={proprias} transactions={transactions} onNew={(type) => abrirForm({}, type)} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={() => setActiveMenu("Assistente")} onCoupleSpace={() => setActiveMenu("Casal")} />}
+        {(activeMenu === "Contas" && multiAccount) || ["Configurações", "Perfil", "Casal", "Assistente", "Importar extrato", "Conectar assistente"].includes(activeMenu) ? <i className="hero-home" hidden /> : <Hero firstName={firstName} user={user} coupleSpace={activeCoupleSpace} summary={hasChoice && saldoComBotao && balanceView === "principal" ? principalSummary : summary} balanceView={hasChoice && saldoComBotao ? balanceView : ""} onBalanceView={chooseBalanceView} hasData={hasData} activeMenu={activeMenu} hideValues={hideValues} toggleValuePrivacy={toggleValuePrivacy} proprias={proprias} transactions={transactions} azul={desktop && activeMenu === "Início" && { accounts, faturas, cards, onVencimentos: verVencimentos }} onNew={(type) => abrirForm({}, type)} onTransfer={openTransfer} onReports={platformFeatures.relatorios !== false ? () => setActiveMenu("Relatórios") : undefined} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} onAssistant={() => setActiveMenu("Assistente")} onCoupleSpace={() => setActiveMenu("Casal")} />}
         {/* Na página (não flutua): nunca cobre o menu Novo, o Enviar nem outro botão. */}
         {(dueTransactions.length > 0 || justPaid.length > 0) && !transactionFormOpen && <Suspense fallback={null}><DueReminder guardar={(item) => { goToMenu("Planejamento"); editGoal(item); }} pagarFatura={(item) => abrirCartao({ cardId: item.cardId, mes: item.cardInvoice, pagar: true })} transactions={dueTransactions} open={dueReminderOpen} setOpen={setDueReminderOpen} markPaid={(item) => setPayConfirm(item)} justPaid={justPaid} weekText={weekText} snooze={snoozeTransaction} loading={loading} currentUserId={user?.id || user?._id} activeMode={activeMode} /></Suspense>}
-        {activeMenu === "Início" && <Inicio faturas={faturas} proprias={proprias} hideValues={hideValues} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
+        {activeMenu === "Início" && <Inicio lado={desktop && { accounts, go: goToMenu }} faturas={faturas} proprias={proprias} hideValues={hideValues} onPlanning={platformFeatures.planejamento !== false ? () => setActiveMenu("Planejamento") : undefined} summary={summary} hasData={hasData} setActiveMenu={setActiveMenu} reserve={reserve} transactions={transactions} selectedMonthKey={selectedMonthKey} activeMode={activeMode} />}
         {activeMenu === "Lançamentos" && <Lancamentos cards={cards} abrirCartao={abrirCartao} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} onSettle={setPayConfirm} cancelRecurrence={setRecurrenceToCancel} voiceOn={voiceAllowed} autoVoice={autoVoice} voiceDraft={voiceDraft} dataReady={dataReady} txForm={txForm} setTxForm={setTxForm} addTransaction={addTransaction} transactions={transactions} accounts={accounts} editingTransactionId={editingTransactionId} setEditingTransactionId={setEditingTransactionId} editTransaction={editTransaction} deleteTransaction={deleteTransaction} loading={loading} formOpen={transactionFormOpen} setFormOpen={setTransactionFormOpen} selectedMonthKey={selectedMonthKey} setSelectedMonthKey={setSelectedMonthKey} activeMode={activeMode} multiAccount={multiAccount} duplicateWarning={duplicateWarning} acknowledgeDuplicate={() => { duplicateAcknowledged.current = true; }} />}
         {activeMenu === "Contas" && <Suspense fallback={<Esqueleto tipo="contas" rotulo="Carregando contas…" />}><ContasAbas key={menuTap} api={api} userId={user?.id || user?._id} spaceId={activeSpaceId} meuEspaco={individualSpace?._id} casal={activeMode === "couple"} multi={platformFeatures.multiconta === true} cards={cards} accounts={accounts} transactions={transactions} hideValues={hideValues} onToggleHide={toggleValuePrivacy} alvo={alvoCartao} bloqueio={travado(user, "cartoes") && bloqueio} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onComprar={(cardId) => abrirForm({ cardId, paymentMethod: "Cartão de crédito" })}>
           {multiAccount
-            ? <MultiAccounts bloqueio={travado(user, "multiconta") && bloqueio} userId={user?.id || user?._id} hideValues={hideValues} onToggleHide={toggleValuePrivacy} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => abrirForm({ accountId: String(accountId) })} />
+            ? <MultiAccounts cards={cards} bloqueio={travado(user, "multiconta") && bloqueio} userId={user?.id || user?._id} hideValues={hideValues} onToggleHide={toggleValuePrivacy} onTransfer={openTransfer} dataReady={dataReady} accounts={accounts} transactions={transactions} api={api} spaceId={activeSpaceId} reload={() => loadSpaceData(activeSpaceId)} setMessage={setMessage} onNewTransaction={(accountId) => abrirForm({ accountId: String(accountId) })} />
             : <ContaUnica accounts={accounts} setAccounts={setAccounts} updateAccount={updateAccount} summary={summary} activeMode={activeMode} loading={loading} />}
         </ContasAbas></Suspense>}
         {telaTravada && <Suspense fallback={<Esqueleto />}><Bloqueio key={activeMenu} {...bloqueio} recurso={telaTravada} titulo="h1" metas={telaTravada === "planejamento" ? transactions.filter((item) => item.type === "meta" && String(item.createdBy) === String(user.id)) : []} onDevolver={deleteGoal} />{telaTravada === "planejamento" && <MentorEducacao vermelho={summary.balance < 0} />}</Suspense>}
@@ -1312,26 +1320,7 @@ function ResetPasswordScreen({ token, onComplete }) {
   );
 }
 
-function SidebarAccounts({ accounts, transactions, onOpen }) {
-  const balances = useMemo(() => calculateAccountBalances(accounts, transactions), [accounts, transactions]);
-  const archivedIds = new Set((accounts || []).filter((account) => account.archived).map((account) => String(account._id)));
-  const listed = balances.accounts.filter((account) => !archivedIds.has(String(account.id)));
-  const listedTotal = listed.reduce((sum, account) => sum + account.balance, 0);
-  const rest = balances.total - listedTotal;
-  if (!listed.length) return null;
-  return (
-    <section className="sidebar-accounts" aria-label="Resumo das contas">
-      <div className="sidebar-accounts-head"><span>Minhas contas</span><button type="button" onClick={onOpen}>Ver</button></div>
-      <ul>
-        {listed.map((account) => <li key={account.id}><span title={account.name}>{account.name}</span><strong data-money className={account.balance < 0 ? "neg" : ""}>{money(account.balance)}</strong></li>)}
-        {Math.abs(rest) >= 0.005 && <li className="sidebar-accounts-rest"><span>Arquivadas e sem conta</span><strong data-money className={rest < 0 ? "neg" : ""}>{money(rest)}</strong></li>}
-      </ul>
-      <div className="sidebar-accounts-total"><span>Total</span><strong data-money className={balances.total < 0 ? "neg" : ""}>{money(balances.total)}</strong></div>
-    </section>
-  );
-}
-
-function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalanceView = () => {}, hasData, activeMenu, hideValues, toggleValuePrivacy, proprias, transactions = [], onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
+function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalanceView = () => {}, hasData, activeMenu, hideValues, toggleValuePrivacy, proprias, transactions = [], azul, onNew, onTransfer, onReports, onPlanning, onAssistant, onCoupleSpace }) {
   const mes = mesAtual(), { receitas, despesas } = totaisDoMes(transactions, mes, proprias);
   const isCouple = Boolean(coupleSpace);
   const hasNegativeBalance = hasData && summary.balance < 0;
@@ -1354,7 +1343,7 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
         </div>
       </div>
       <div className={`balance-focus ${hasNegativeBalance ? "negative" : ""}`}>
-        <div className="saldo-card">
+        {azul ? <Azul {...azul} hideValues={hideValues} onOlho={toggleValuePrivacy} hasData={hasData} summary={summary} balanceView={balanceView} onBalanceView={onBalanceView} transactions={transactions} proprias={proprias} /> : <div className="saldo-card">
           <div className="saldo-label"><span>{balanceView === "principal" ? "Saldo da conta principal" : "Saldo total"}</span><button type="button" className="saldo-eye" onClick={toggleValuePrivacy} aria-label={hideValues ? "Mostrar valores" : "Ocultar valores"} title={hideValues ? "Mostrar valores" : "Ocultar valores"}>{hideValues ? <EyeOff size={14} /> : <Eye size={14} />}</button></div>
           <strong className={`saldo-value${hasData ? "" : " no-data"}${hasData && !hideValues && money(summary.balance).length > 13 ? " is-long" : ""}${hasData && !hideValues && money(summary.balance).length > 15 ? " is-longer" : ""}`} data-money>{!hasData ? "Aguardando dados" : hideValues ? MASK : money(summary.balance)}</strong>
           {balanceView && <div className="saldo-trend"><button type="button" className="balance-view-toggle" onClick={() => onBalanceView(balanceView === "total" ? "principal" : "total")}>{balanceView === "total" ? "Principal" : "Total"}</button></div>}
@@ -1362,7 +1351,7 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
             <div className="saldo-item income"><span className="saldo-arrow" aria-hidden="true"><ArrowUp size={22} /></span><span>Receitas de {nomeDoMes(mes)}<strong data-money>{hasData ? (hideValues ? MASK : money(receitas)) : "—"}</strong></span></div>
             <div className="saldo-item expense"><span className="saldo-arrow" aria-hidden="true"><ArrowDown size={22} /></span><span>Despesas de {nomeDoMes(mes)}<strong data-money>{hasData ? (hideValues ? MASK : money(despesas)) : "—"}</strong></span></div>
           </div>}
-        </div>
+        </div>}
       </div>
       {activeMenu === "Início" && <div className="desk-kpis" hidden />}
       {activeMenu === "Início" && <div className="home-actionrow">
@@ -1379,7 +1368,6 @@ function Hero({ firstName, user, coupleSpace, summary, balanceView = "", onBalan
   );
 }
 
-const aVencer = (item) => item.type === "fatura" || ((item.type === "despesa" || item.type === "divida") && !item.cardId && item.status === "pendente"); // compra no cartão não vence: quem vence é a fatura
 function dueSoon(transactions) {
   const base = new Date(`${today}T12:00:00`);
   const tomorrow = new Date(base.getTime() + 86_400_000).toLocaleDateString("en-CA");
@@ -1403,42 +1391,14 @@ function HomeHero({ hideValues, transactions }) {
   );
 }
 
-function HomeSide({ hideValues, proprias, transactions, selectedMonthKey, setActiveMenu }) {
-  const money = comOlho(hideValues);
-  const base = new Date(`${today}T12:00:00`);
-  const limit = new Date(base.getTime() + 14 * 86_400_000).toLocaleDateString("en-CA");
-  const due = transactions
-    .filter((item) => aVencer(item) && String(item.date || "") <= limit)
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)))
-    .slice(0, 5);
-  const spent = new Map();
-  transactions
-    .filter((item) => (item.type === "despesa" || item.type === "divida") && String(item.date || "").slice(0, 7) === selectedMonthKey && !proprias?.has(String(item._id)))
-    .forEach((item) => { const key = String(item.category || "Outros"); spent.set(key, (spent.get(key) || 0) + Number(item.amount || 0)); });
-  const categories = [...spent.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const max = categories[0]?.[1] || 1;
-  return (
-    <aside className="home-side" aria-label="Contas a vencer e gastos por categoria">
-      <section className="panel side-panel">
-        <div className="panel-head"><div><span className="eyebrow">Próximos 14 dias</span><h2>Contas vencendo</h2></div><button type="button" className="text-action" onClick={() => setActiveMenu("Lançamentos")}>Ver todas</button></div>
-        {due.length ? <ul className="side-list">{due.map((item) => <li key={item._id}><span className="side-date">{new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(`${item.date}T12:00:00`)).replace(".", "")}</span><span className="side-name">{item.description}</span><strong data-money>{money(item.amount)}</strong></li>)}</ul> : <p className="home-empty">Nada vencendo nos próximos 14 dias.</p>}
-      </section>
-      <section className="panel side-panel">
-        <div className="panel-head"><div><span className="eyebrow">Neste mês</span><h2>Gastos por categoria</h2></div></div>
-        {categories.length ? <ul className="side-bars">{categories.map(([name, value]) => <li key={name}><div><span className="side-name">{name}</span><strong data-money>{money(value)}</strong></div><i style={{ width: `${Math.max(4, Math.round((value / max) * 100))}%` }} aria-hidden="true" /></li>)}</ul> : <p className="home-empty">Sem despesas neste mês.</p>}
-      </section>
-    </aside>
-  );
-}
-
-function Inicio({ faturas, proprias, hideValues, onPlanning, summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode }) {
+function Inicio({ lado, faturas, proprias, hideValues, onPlanning, summary, hasData, setActiveMenu, reserve, transactions, selectedMonthKey, activeMode }) {
   const money = comOlho(hideValues);
   const hasNegativeFreeBalance = hasData && summary.free < 0, comFaturas = [...transactions, ...faturas];
   return (
     <>
       <HomeHero hideValues={hideValues} transactions={comFaturas} />
       <Suspense fallback={<section className="panel recent-panel" aria-busy="true"><div className="skeleton-row" aria-hidden="true" /></section>}><RecentTransactions hideValues={hideValues} transactions={transactions} setActiveMenu={setActiveMenu} selectedMonthKey={selectedMonthKey} activeMode={activeMode} /></Suspense>
-      <HomeSide hideValues={hideValues} proprias={proprias} transactions={comFaturas} selectedMonthKey={selectedMonthKey} setActiveMenu={setActiveMenu} />
+      {lado && <Lado {...lado} hideValues={hideValues} proprias={proprias} transactions={transactions} faturas={faturas} selectedMonthKey={selectedMonthKey} />}
       <Suspense fallback={null}><MetaDoMes transactions={transactions} hideValues={hideValues} onOpen={onPlanning} /></Suspense>
       <section className="stats-grid">
         <StatCard title="Saldo atual" value={hasData ? money(summary.balance) : "Aguardando dados"} text="Contas cadastradas no espaço atual" tone={hasData && summary.balance < 0 ? "red" : "cyan"} />

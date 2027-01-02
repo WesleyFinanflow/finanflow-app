@@ -35,7 +35,8 @@ test("Início: o botão Principal/Total troca o saldo do cartão na hora", async
  await expect(rotulo).toHaveText("Saldo total"); await expect(saldo).toHaveText("••••");
  await cartao.locator(".saldo-eye").click(); await botao.click();
 
- const medida = await cartao.evaluate((c) => { const b = c.querySelector(".balance-view-toggle").getBoundingClientRect(), q = c.getBoundingClientRect(), v = c.querySelector(".saldo-value").getBoundingClientRect(), s = c.querySelector(".saldo-split").getBoundingClientRect(); return { dentro: b.left >= q.left && b.right <= q.right, abaixo: b.top >= v.bottom - 1, acima: b.bottom <= s.top, altura: c.querySelector(".balance-view-toggle").offsetHeight, sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
+ // Receitas e Despesas nunca ficam por cima do botão: no celular vêm embaixo; no computador, ao lado.
+ const medida = await cartao.evaluate((c) => { const b = c.querySelector(".balance-view-toggle").getBoundingClientRect(), q = c.getBoundingClientRect(), v = c.querySelector(".saldo-value").getBoundingClientRect(), s = c.querySelector(".saldo-split").getBoundingClientRect(); return { dentro: b.left >= q.left && b.right <= q.right, abaixo: b.top >= v.bottom - 1, acima: b.bottom <= s.top || b.right <= s.left, altura: c.querySelector(".balance-view-toggle").offsetHeight, sobra: document.documentElement.scrollWidth - document.documentElement.clientWidth }; });
  expect(medida).toMatchObject({ dentro: true, abaixo: true, acima: true }); expect(medida.altura).toBeGreaterThanOrEqual(32); expect(medida.sobra).toBeLessThanOrEqual(0);
 
  // Arquivou a segunda conta: volta a uma só e o botão some.

@@ -61,7 +61,7 @@ test("Lançamentos: pagar, receber, excluir, desfazer e cancelar recorrência", 
  await v.aciona("Lançamentos · Cancelar recorrência", nomeExato(janela, "Cancelar recorrência"), { url: /cancel-recurrence$/, fazendo: /Aguarde/, texto: /Recorrência cancelada\./ });
  // Novo lançamento, desfazer e excluir.
  for (const passo of ["desfazer", "excluir"]) {
-  await nomeExato(page, "Novo lançamento").click();
+  await nomeExato(page, "Novo lançamento").first().click();
   await page.getByRole("button", { name: /Lançamento manual/ }).click();
   const form = page.locator(".transaction-form-panel");
   await dinheiro(form.locator("[data-money-input]").first(), 12.5);
@@ -205,7 +205,7 @@ test("Contas e transferências: arquivar, reativar, mesclar, excluir, restaurar 
  const cartao = (n) => page.locator(".multi-account-list > li", { hasText: n }).first();
  const abre = async (n) => { const b = cartao(n).locator(".multi-account-card"); if (await b.getAttribute("aria-expanded") !== "true") await b.click(); };
  // Nova conta
- await nomeExato(page, "Nova conta").click();
+ await nomeExato(page, "Nova conta").first().click();
  const nova = page.locator(".form-screen");
  await nova.locator("button, input", { hasText: /banco/i }).first().click().catch(() => undefined);
  await nova.getByRole("button", { name: "Cancelar", exact: true }).click();
