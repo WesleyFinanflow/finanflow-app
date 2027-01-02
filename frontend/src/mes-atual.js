@@ -12,3 +12,5 @@ export function totaisDoMes(lancamentos, chave, fora) { // fora: ids de transfer
   }
   return total;
 }
+// Compra no cartão não vence: quem vence é a fatura.
+export const aVencer = (item) => item.type === "fatura" || ((item.type === "despesa" || item.type === "divida") && !item.cardId && item.status === "pendente");

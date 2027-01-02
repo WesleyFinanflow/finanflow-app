@@ -30,7 +30,7 @@ async function menu(page, item) {
 test("data fora de 2000 a 2100 não passa da tela, nem com Repetir todo mês", async ({ page }, info) => {
  await novaPessoa(page, info, "datas");
  await page.locator(info.project.name === "mobile" ? ".bottom-nav, nav" : "nav, aside").getByRole("button", { name: "Lançamentos", exact: true }).first().click();
- const novo = page.getByRole("button", { name: "Novo lançamento", exact: true }); if (await novo.isVisible()) await novo.click();
+ const novo = page.getByRole("button", { name: "Novo lançamento", exact: true }).first(); if (await novo.isVisible()) await novo.click();
  await page.getByRole("button", { name: /Lançamento manual/ }).click();
  const form = page.locator("form.transaction-form-panel"), data = form.getByLabel("Data / vencimento", { exact: true });
  await form.getByRole("button", { name: /^Mais/ }).click();

@@ -19,6 +19,9 @@ import { isMealTransaction } from "./finance.js";
 import { acao, flashSaved, pause, useSaved } from "./saved-flash.js";
 import { formatBRL } from "./brl.js";
 import { Carga } from "./Carga.jsx";
+import { useDesktop } from "./useDesktop.js";
+import { previstoPorConta } from "./previsto.js";
+import { resumoDosCartoes } from "./cartoes.js";
 import "./carregando.css";
 const TransferRequests = lazy(() => import("./TransferRequests.jsx"));
 
@@ -37,8 +40,10 @@ const shiftMonth = (key, delta) => { const [y, m] = key.split("-").map(Number); 
 const monthName = (key) => new Date(`${key}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 const currentMonth = () => localToday().slice(0, 7);
 
-export default function MultiAccounts({ accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false, onToggleHide, userId, bloqueio }) {
+export default function MultiAccounts({ cards = [], accounts, transactions, api, spaceId, reload, setMessage, onNewTransaction, onTransfer, dataReady = true, hideValues = false, onToggleHide, userId, bloqueio }) {
   const hide = (text) => (hideValues ? "••••" : text);
+  const desktop = useDesktop();
+  const previstos = useMemo(() => (desktop ? previstoPorConta({ accounts, transactions, cards, mes: currentMonth() }) : null), [desktop, accounts, transactions, cards]);
   const savedCreate = useSaved("account-create");
   const savedEdit = useSaved("account-edit");
   const savedDelete = useSaved("account-delete");
@@ -224,7 +229,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     const others = drag ? ordered.filter((item) => String(item._id) !== drag.id) : [];
     const dropClass = drag && !dragging ? (others[drag.to] && String(others[drag.to]._id) === id ? " drop-before" : !others[drag.to] && others[others.length - 1] && String(others[others.length - 1]._id) === id ? " drop-after" : "") : "";
     return (
-      <li key={account._id} data-achar={id} ref={(node) => { if (node) cardRefs.current.set(id, node); else cardRefs.current.delete(id); }} className={`${open ? "is-open" : ""}${dragging ? " is-dragging" : ""}${dropClass}`.trim() || undefined} style={dragging ? { transform: `translateY(${drag.dy}px)` } : undefined}>
+      <li key={account._id} data-achar={id} ref={(node) => { if (node) cardRefs.current.set(id, node); else cardRefs.current.delete(id); }} className={`${open ? "is-open" : ""}${dragging ? " is-dragging" : ""}${dropClass}`.trim() || undefined} style={dragging ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined}>
         <div className="multi-account-row">
         {canDrag && <button type="button" className="multi-drag-handle" ref={(node) => { if (node) handleRefs.current.set(id, node); else handleRefs.current.delete(id); }} aria-label={`Mover ${account.name}: arraste, ou use as setas para cima e para baixo`} {...handlers(account, index)}><GripVertical size={18} aria-hidden="true" /></button>}
         <button type="button" className={`multi-account-card ${account.archived ? "is-archived" : ""}${canDrag ? " has-handle" : ""}`} aria-expanded={open} onClick={() => toggleCard(account)}>
@@ -234,6 +239,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
             <small>{account.archived ? "Arquivada" : `${kindLabel(account.kind)} · ${String(account.ownerName || "Individual").split(/\s+/)[0]}`}</small>
           </span>
           <strong className={`multi-account-amount${current < 0 ? " negative" : ""}`} data-money>{hide(money(current))}</strong>
+          {desktop && !account.archived && <small className="multi-previsto">Previsto no mês: <b data-money>{hide(money(previstos.get(id) ?? current))}</b></small>}
           {open ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
         </button>
         </div>
@@ -340,6 +346,22 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
     );
   }
 
+  const semNova = busy || (atLimit && !semVaga), tituloNova = atLimit && !semVaga ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined;
+  const abrirNova = () => { setCreating((open) => !open); setEditing(null); setDeleting(null); setFormError(""); setDupConfirm(false); setForm({ name: "", balance: "", kind: "corrente", bankCode: "", principal: true }); };
+  const listaAtivas = <ul className="multi-account-list" aria-label="Contas ativas">{ordered.map((account, index) => renderCard(account, index))}</ul>;
+  const faturas = desktop ? resumoDosCartoes(cards).aPagar : 0;
+  // Só no computador: a grade ganha o atalho de nova conta, o resumo com a fatura e a faixa de transferência.
+  const grade = desktop && <div className="multi-grade">
+    {listaAtivas}
+    <button type="button" className="multi-nova" style={{ gridColumn: `span ${3 - (ordered.length % 3)}` }} disabled={semNova} title={tituloNova} onClick={abrirNova}><Plus size={20} aria-hidden="true" />Nova conta</button>
+    <section className="multi-resumo" aria-label="Resumo das contas">
+      <span>Total das contas<strong data-money>{hide(money(balances.total))}</strong></span><i aria-hidden="true">−</i>
+      <span>Faturas em aberto<strong data-money>{hide(money(faturas))}</strong></span><i aria-hidden="true">=</i>
+      <span>Livre<strong className={balances.total - faturas < 0 ? "negative" : undefined} data-money>{hide(money(balances.total - faturas))}</strong></span>
+    </section>
+    {onTransfer && active.length > 1 && <section className="multi-faixa" aria-label="Transferir entre contas"><p><strong>Mover dinheiro entre suas contas</strong><small>Só muda de lugar: não conta como receita nem despesa.</small></p><button type="button" disabled={busy} onClick={() => onTransfer()}><ArrowLeftRight size={16} aria-hidden="true" /> Transferir agora</button></section>}
+  </div>;
+
   return (
     <section className="multi-accounts">
       <section className="panel multi-accounts-head">
@@ -347,7 +369,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
           <div><span className="eyebrow">Suas contas</span><h2>Contas</h2></div>
           <div className="multi-head-actions">
             <button type="button" className="multi-transfer-btn" disabled={busy || !onTransfer} onClick={() => onTransfer?.()}><ArrowLeftRight size={16} aria-hidden="true" /> Transferência</button>
-            <button type="button" disabled={busy || (atLimit && !semVaga)} title={atLimit && !semVaga ? `Limite de ${MAX_ACCOUNTS} contas ativas` : undefined} onClick={() => { setCreating((open) => !open); setEditing(null); setDeleting(null); setFormError(""); setDupConfirm(false); setForm({ name: "", balance: "", kind: "corrente", bankCode: "", principal: true }); }}><Plus size={16} aria-hidden="true" /> Nova conta</button>
+            <button type="button" disabled={semNova} title={tituloNova} onClick={abrirNova}><Plus size={16} aria-hidden="true" /> Nova conta</button>
           </div>
         </div>
         <button type="button" className="multi-requests-btn" onClick={() => setRequestsOpen(true)}><ArrowLeftRight size={16} aria-hidden="true" /> Pedidos de transferência{pendingRequests ? <span className="multi-requests-badge" aria-label={`${pendingRequests} pendente(s)`}>{pendingRequests}</span> : null}<ChevronRight size={16} aria-hidden="true" /></button>
@@ -370,7 +392,7 @@ export default function MultiAccounts({ accounts, transactions, api, spaceId, re
         ? <Carga tipo="contas" rotulo="Carregando contas…" />
         : active.length === 0
           ? <div className="multi-account-empty" role="note"><Landmark size={22} aria-hidden="true" /><p><strong>Crie sua primeira conta</strong><br />Use o nome do seu banco (ex.: Nubank). Depois escolha qual delas é a principal, a conta padrão ao lançar.</p></div>
-          : <ul className="multi-account-list" aria-label="Contas ativas">{ordered.map((account, index) => renderCard(account, index))}</ul>}
+          : grade || listaAtivas}
 
       <p className="multi-sr" role="status" aria-live="polite">{moved}</p>
       {balances.unassigned !== 0 && (

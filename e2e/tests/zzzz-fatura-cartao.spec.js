@@ -159,9 +159,9 @@ test("Contas em abas: deslizar com o dedo, carrossel com o próximo à vista, ca
   expect((await call(page.request, `${espaco}/transactions`, transaction({ description, amount, category, date: HOJE, status: "pago", cardId: ids[i] }))).status).toBeLessThan(300);
  await page.goto("/"); await abrir(page, "Contas");
  await expect(page.locator(".multi-account-card").first()).toBeVisible(); await semCorte(page); await print(page, info, "aba-conta");
- // Saldo abaixo do nome, no mesmo alinhamento.
- const [nome, valor] = await page.locator(".multi-account-card").first().evaluate((el) => [".multi-account-title", ".multi-account-amount"].map((s) => { const r = el.querySelector(s).getBoundingClientRect(); return { x: r.left, y: r.top, fim: r.bottom }; }));
- expect(valor.y).toBeGreaterThanOrEqual(nome.fim - 1); expect(Math.abs(valor.x - nome.x)).toBeLessThan(2);
+ // Saldo abaixo do nome: no celular alinhado com ele; no computador (cards em colunas) alinhado com o símbolo do banco.
+ const [nome, valor, simbolo] = await page.locator(".multi-account-card").first().evaluate((el) => [".multi-account-title", ".multi-account-amount", ".multi-account-icon"].map((s) => { const r = el.querySelector(s).getBoundingClientRect(); return { x: r.left, y: r.top, fim: r.bottom }; }));
+ expect(valor.y).toBeGreaterThanOrEqual(nome.fim - 1); expect(Math.abs(valor.x - (info.project.name === "mobile" ? nome : simbolo).x)).toBeLessThan(2);
 
  await aba(page, "Resumo").click();
  await expect(page.locator(".rc")).toContainText("936,10"); await expect(page.locator(".rc-saldo")).toContainText("3.460,50");

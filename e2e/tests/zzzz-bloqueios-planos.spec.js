@@ -97,7 +97,7 @@ test("Gratuito: tudo o que é pago fica travado no servidor e a tela diz o que f
  // Contas: a que existe continua; criar outra explica o plano.
  await ir(page, info, "Contas");
  await expect(page.getByText("O plano Gratuito cria 1 conta.", { exact: false }).first()).toBeVisible();
- await page.getByRole("button", { name: "Nova conta" }).click();
+ await page.getByRole("button", { name: "Nova conta" }).first().click();
  await expect(cartao(page, "Mais de uma conta")).toBeVisible();
  await page.waitForTimeout(500);
  expect(await ilegiveis(cartao(page, "Mais de uma conta"))).toEqual([]);
@@ -141,7 +141,7 @@ for (const [kind, nome, travados] of [["plus", "Plus", ["suporte"]], ["premium",
  expect((await baixar).suggestedFilename()).toMatch(/^finanflow-relatorio-.*\.csv$/);
  await expect(page.getByRole("button", { name: "Baixada" })).toBeVisible();
  await ir(page, info, "Contas");
- await page.getByRole("button", { name: "Nova conta" }).click();
+ await page.getByRole("button", { name: "Nova conta" }).first().click();
  await expect(page.getByRole("dialog", { name: "Nova conta" }).getByRole("button", { name: "Criar conta" })).toBeVisible();
  await expect(page.locator(".bloqueio")).toHaveCount(0);
  await page.getByRole("button", { name: "Fechar nova conta" }).click();

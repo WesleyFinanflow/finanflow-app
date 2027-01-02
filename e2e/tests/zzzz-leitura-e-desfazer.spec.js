@@ -38,11 +38,12 @@ test("lançar falando e Contas: títulos legíveis; no PC, item ativo do menu e 
   await shot(page, info, "menu-ativo");
  }
  await aba(page, info, "Contas");
- const cabeca = page.locator(".multi-accounts-head .eyebrow");
+ // No computador o alto da tela é só o título "Contas" (modelo azul esticado); no celular continua "Suas contas" em cima.
+ const cabeca = page.locator(info.project.name === "mobile" ? ".multi-accounts-head .eyebrow" : ".multi-accounts-head h2");
  await expect(cabeca).toBeVisible();
  await legivel(cabeca);
  await aba(page, info, "Lançamentos");
- await page.getByRole("button", { name: "Novo lançamento", exact: true }).click();
+ await page.getByRole("button", { name: "Novo lançamento", exact: true }).first().click();
  await page.getByRole("button", { name: /Adicionar falando/ }).click();
  const voz = page.getByRole("region", { name: "Lançamento por voz" });
  await expect(voz).toBeVisible();
@@ -54,7 +55,7 @@ test("lançar falando e Contas: títulos legíveis; no PC, item ativo do menu e 
 test("aviso Desfazer: dá para ler, não corta a palavra e não tapa o botão Novo nem outra tela", async ({ page, context }, info) => {
  await entrar(page, context, info, "voice");
  await aba(page, info, "Lançamentos");
- await page.getByRole("button", { name: "Novo lançamento", exact: true }).click();
+ await page.getByRole("button", { name: "Novo lançamento", exact: true }).first().click();
  await page.getByRole("button", { name: /Lançamento manual/ }).click();
  const form = page.locator("form.transaction-form-panel");
  await form.getByLabel("Valor", { exact: true }).fill("1234");

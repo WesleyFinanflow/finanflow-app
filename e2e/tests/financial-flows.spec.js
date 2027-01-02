@@ -17,7 +17,7 @@ test.beforeEach(async({page},info)=>{
 });
 async function manual(page,{type,description,amount,status="pago",count="1"}){
  await nav(page,"Lançamentos");
- const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
+ const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true}).first();if(await fresh.isVisible())await fresh.click();
  await page.getByRole("button",{name:/Lançamento manual/}).click();
  const form=page.locator("form.transaction-form-panel");
  await form.getByRole("button", { name: /^Mais/ }).click();
@@ -146,12 +146,12 @@ test("Multiconta (visual): lista compacta com saldos e detalhes da conta com aç
  await expect(page.getByRole("heading",{name:/^Análise de /})).toBeVisible();
  await expect(page.locator(".multi-analysis strong")).toHaveText(/40,00/);
  await page.getByRole("button",{name:/Ver Extrato/}).click();await expect(page.getByRole("list",{name:"Extrato da conta"})).toContainText("Mercado visual");
- for(const name of [/^Novo lançamento$/,/^Editar Conta principal$/,/^Arquivar Conta principal$/,/^Excluir Conta principal$/])await expect(page.getByRole("button",{name})).toBeVisible();
+ for(const name of [/^Novo lançamento$/,/^Editar Conta principal$/,/^Arquivar Conta principal$/,/^Excluir Conta principal$/])await expect(page.locator(".multi-account-tiles").getByRole("button",{name})).toBeVisible();
  await cartao.click();
  await expect(cartao).toHaveAttribute("aria-expanded","false");
  await expect(page.getByText("Saldo disponível")).toHaveCount(0);
  await cartao.click();
- await page.getByRole("button",{name:/^Novo lançamento$/}).click();
+ await page.locator(".multi-account-tiles").getByRole("button",{name:/^Novo lançamento$/}).click();
  await expect(page.getByRole("heading",{name:"Como você quer registrar?"})).toBeVisible();
 });
 
@@ -183,7 +183,7 @@ test("Contas: criar só escolhendo o banco (sem campo de nome), aviso de banco r
  const ativas=(lista.body.accounts||[]).filter((conta)=>!conta.archived&&!conta.isPrimary);
  for(const conta of ativas.slice(0,Math.max(0,ativas.length-2)))await call(page.request,`/api/spaces/${fixture.spaceId}/accounts/${conta._id}`,{archived:true},"PUT");
  await page.goto("/");await nav(page,"Contas");
- await page.getByRole("button",{name:/Nova conta/}).click();
+ await page.getByRole("button",{name:/Nova conta/}).first().click();
  const dialogo=page.getByRole("dialog",{name:"Nova conta"});
  await expect(dialogo.getByLabel("Nome da conta")).toHaveCount(0);
  await dialogo.getByRole("button",{name:"Criar conta"}).click();
@@ -205,7 +205,7 @@ test("Contas: criar só escolhendo o banco (sem campo de nome), aviso de banco r
  const semBanco=page.locator(".multi-account-card").filter({has:page.locator(".multi-account-icon:not(.has-logo)")}).first(); // a conta nova (Stone) nasce principal com o interruptor ligado
  await expect(semBanco.locator(".multi-account-icon img")).toHaveCount(0);await expect(semBanco.locator(".multi-account-icon")).toHaveText("C");
  // Outra conta do mesmo banco: pede confirmação e só cria depois (nome 'Stone 2', PF e CNPJ).
- await page.getByRole("button",{name:/Nova conta/}).click();
+ await page.getByRole("button",{name:/Nova conta/}).first().click();
  const segundo=page.getByRole("dialog",{name:"Nova conta"});
  await segundo.getByRole("button",{name:/Escolher banco/}).click();await segundo.getByRole("option",{name:"Stone"}).click();
  await segundo.getByRole("button",{name:"Criar conta"}).click();
@@ -229,7 +229,7 @@ test("Contas: erro do servidor ao criar conta aparece dentro do formulário e na
  await page.goto("/");await nav(page,"Contas");
  const lista=await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`);
  test.skip((lista.body.accounts||[]).filter((conta)=>!conta.archived).length>=6,"sem vaga para abrir o formulário");
- await page.getByRole("button",{name:/Nova conta/}).click();
+ await page.getByRole("button",{name:/Nova conta/}).first().click();
  const dialogo=page.getByRole("dialog",{name:"Nova conta"});
  await dialogo.getByRole("button",{name:/Escolher banco/}).click();await dialogo.getByRole("option",{name:"Inter"}).click();
  await dialogo.getByRole("button",{name:"Criar conta"}).click();
@@ -256,7 +256,8 @@ test("Contas: arrastar a alça reordena (mouse e teclado), mostra onde solta, sa
  const origem=await alca.boundingBox();const ultimo=await cards.last().boundingBox();
  await page.mouse.move(origem.x+origem.width/2,origem.y+origem.height/2);await page.mouse.down();
  await page.mouse.move(origem.x+origem.width/2,origem.y+origem.height/2+40,{steps:4});
- await page.mouse.move(origem.x+origem.width/2,ultimo.y+ultimo.height-4,{steps:8});
+ // No computador os cards ficam em colunas: soltar "depois do último" é à direita dele.
+ await page.mouse.move(info.project.name==="desktop"?ultimo.x+ultimo.width-8:origem.x+origem.width/2,ultimo.y+ultimo.height-4,{steps:8});
  await expect(cards.first()).toHaveClass(/is-dragging/);
  await expect(page.locator(".multi-account-list li.drop-after, .multi-account-list li.drop-before")).toHaveCount(1);
  await page.mouse.up();
@@ -281,7 +282,7 @@ test("Contas: nova conta, editar, mesclar e excluir abrem em tela individual que
  await call(page.request,`/api/spaces/${fixture.spaceId}/accounts`,{name:"Nubank Tela",balance:0});
  await page.goto("/");await nav(page,"Contas");
  const travado=()=>page.evaluate(()=>document.body.style.overflow);
- await page.getByRole("button",{name:/Nova conta/}).click();
+ await page.getByRole("button",{name:/Nova conta/}).first().click();
  await expect(page.getByRole("dialog",{name:"Nova conta"})).toBeVisible();expect(await travado()).toBe("hidden");
  await page.getByRole("button",{name:"Fechar nova conta"}).click();
  await expect(page.getByRole("dialog",{name:"Nova conta"})).toHaveCount(0);expect(await travado()).not.toBe("hidden");
@@ -297,7 +298,7 @@ test("Contas: nova conta, editar, mesclar e excluir abrem em tela individual que
 // Detalhes que confirmam: resposta imediata, "✓ Pronto", desfazer com erro claro e fundo escurecido.
 async function preencherLancamento(page,description){
  await nav(page,"Lançamentos");
- const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
+ const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true}).first();if(await fresh.isVisible())await fresh.click();
  await page.getByRole("button",{name:/Lançamento manual/}).click();
  const form=page.locator("form.transaction-form-panel");
  await form.getByRole("button", { name: /^Mais/ }).click();
@@ -361,7 +362,7 @@ test("sem animação na barra inferior (celular)",async({page,context},info)=>{
 // Lançamento por voz (grátis, no navegador): nada é salvo sem o toque em Salvar.
 async function abrirVoz(page){
  await nav(page,"Lançamentos");
- const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
+ const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true}).first();if(await fresh.isVisible())await fresh.click();
  await page.getByRole("button",{name:/Falar gasto|Adicionar falando/}).first().click();
  const painel=page.getByRole("region",{name:"Lançamento por voz"});
  await expect(painel).toBeVisible();
@@ -433,7 +434,7 @@ test("voz: navegador sem reconhecimento de voz ou com o microfone bloqueado pela
  await page.addInitScript(()=>{delete window.SpeechRecognition;delete window.webkitSpeechRecognition;});
  await page.goto("/");
  await nav(page,"Lançamentos");
- const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
+ const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true}).first();if(await fresh.isVisible())await fresh.click();
  await expect(page.getByRole("button",{name:/Falar gasto|Adicionar falando/})).toHaveCount(0);
 });
 test("voz: microfone negado mostra aviso e mantém o campo de texto; lançamento manual segue livre",async({page,context},info)=>{
@@ -486,7 +487,7 @@ test("acesso do assistente: gera chave mostrada uma vez e revoga",async({page,co
 // Fase 3: avisos de vencimento.
 async function lancarConta(page,description,{diasAteVencer=1,avisos}={}){
  await nav(page,"Lançamentos");
- const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true});if(await fresh.isVisible())await fresh.click();
+ const fresh=page.getByRole("button",{name:"Novo lançamento",exact:true}).first();if(await fresh.isVisible())await fresh.click();
  await page.getByRole("button",{name:/Lançamento manual/}).click();
  const form=page.locator("form.transaction-form-panel");
  await form.getByRole("button", { name: /^Mais/ }).click();
