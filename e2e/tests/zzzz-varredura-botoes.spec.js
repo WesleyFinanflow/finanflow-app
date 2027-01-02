@@ -404,7 +404,7 @@ test("Todos os botões das abas mostram o toque", async ({ page, context }, info
   await page.waitForTimeout(700);
   total += await v.toque(nome);
  }
- for (const linha of ["Senha e biometria", "Conectar meu assistente", "Proteção financeira", "Histórico", "Lixeira", "Relatórios inteligentes", "Lembretes de vencimento", "Instalar na tela inicial", "Manual", "Fale conosco"]) {
+ for (const linha of ["Senha e biometria", "Conectar meu assistente", "Proteção financeira", "Histórico", "Lixeira", "Relatórios inteligentes", "Lembretes de vencimento", "Instalar na tela inicial", "Manual do FinanFlow", "Fale conosco"]) {
   await ajustes(page, info, linha);
   await page.waitForTimeout(500);
   total += await v.toque(`Configurações · ${linha}`);

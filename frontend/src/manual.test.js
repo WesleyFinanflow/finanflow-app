@@ -35,7 +35,7 @@ test("manual: toda página tem a tela embutida (WebP) e nenhuma imagem sobra", (
 test("manual: carregado sob demanda, fora do carregamento inicial", () => {
   const ajustes = readFileSync(new URL("./Ajustes.jsx", import.meta.url), "utf8");
   assert.match(ajustes, /lazy\(\(\) => import\("\.\/Manual\.jsx"\)\)/);
-  assert.match(ajustes, /title="Manual"/);
+  assert.match(ajustes, /title="Manual do FinanFlow"/);
   const manual = readFileSync(new URL("./Manual.jsx", import.meta.url), "utf8");
   assert.match(manual, /manual-imagens\.js/);
   // Nenhum arquivo do caminho inicial pode importar o manual ou as telas dele.

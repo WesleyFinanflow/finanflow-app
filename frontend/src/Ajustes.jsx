@@ -17,7 +17,7 @@ import "./carregando.css";
 // Cada função mora num lugar só, com um nome só: não repetir aqui o que já está na outra tela.
 // Tudo claro, marinho/dourado, botões redondos. As regras de negócio são as mesmas de antes.
 const RelatoriosConfig = lazy(() => import("./RelatoriosConfig.jsx"));
-const Manual = lazy(() => import("./Manual.jsx")); // manual só baixa ao tocar em "Manual" (fora do carregamento inicial)
+const Manual = lazy(() => import("./Manual.jsx")); // manual só baixa ao tocar em "Manual do FinanFlow" (fora do carregamento inicial)
 const today = localToday();
 
 function resizeProfilePhoto(file) {
@@ -318,6 +318,10 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", onSecurit
   if (page === "hub") {
     content = <>
       <Head title="Configurações" onBack={back} />
+      <Group title="Como usar o app">
+        <Row icon={Play} tone="gold" title="Ver o tour" text="As telas principais em 1 minuto" onClick={replayTour} />
+        <Row icon={BookOpen} tone="navy" title="Manual do FinanFlow" text="Cada tela explicada com calma" onClick={() => go("manual")} />
+      </Group>
       <Group title="Segurança">
         <Row icon={LockKeyhole} tone="navy" title="Senha e biometria" text="Senha, digital e aparelhos conectados" onClick={() => go("seguranca")} />
         {user?.isAdmin && onSecurity && <Row icon={ShieldCheck} tone="gold" title="Segundo fator" text={user.mfaEnabled ? "Ativo: gerencie seu autenticador" : "Proteja sua conta com um código extra"} onClick={onSecurity} />}
@@ -337,8 +341,6 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", onSecurit
       </Group>
       <Group title="Aplicativo">
         <Row icon={Download} tone="blue" title="Instalar na tela inicial" text={isInstalled ? "FinanFlow já instalado neste aparelho" : "Use o FinanFlow como um app"} onClick={() => go("app")} />
-        <Row icon={Play} tone="gold" title="Tour" text="Conheça os recursos do app" onClick={replayTour} />
-        <Row icon={BookOpen} tone="navy" title="Manual" text="Passo a passo de cada tela do app" onClick={() => go("manual")} />
         <Row icon={Headphones} tone="blue" title="Fale conosco" text="Dúvidas, problemas e sugestões" onClick={() => go("suporte")} />
       </Group>
       <Group title="Dados e conta">
@@ -450,7 +452,7 @@ export function Config({ bloqueio, pedido, limparPedido, view = "hub", onSecurit
     </>;
   } else if (page === "manual") {
     content = <>
-      <Head title="Manual" sub="Passo a passo de cada tela, sem sair do app" onBack={back} />
+      <Head title="Manual do FinanFlow" sub="Passo a passo de cada tela, sem sair do app" onBack={back} />
       <Suspense fallback={null}><Manual onFechar={back} /></Suspense>
     </>;
   } else if (page === "suporte") {

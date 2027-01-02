@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { actor, useActor, call, transaction, month } from "../financial-fixtures.js";
 import { varredura } from "../botoes.js";
 import { ilegiveis } from "../contraste.js";
-// Mentor dentro do Planejamento e tour de 5 telas com a coruja. Contas descartáveis "mentor", "mentormeta", "mentorverm" e "mentorvazio" (server.mjs).
+// Mentor dentro do Planejamento e tour de 6 telas. Contas descartáveis "mentor", "mentormeta", "mentorverm" e "mentorvazio" (server.mjs).
 // Números da base: entra 5.000, sai 3.000 de essenciais e 670 de não essenciais → sobra segura de 1.330 por mês.
 const GASTOS = [["Moradia", 1800], ["Alimentação", 900], ["Transporte", 300], ["Fast-food", 320], ["Lazer", 250], ["Assinaturas", 100]];
 const nbsp = (texto) => texto.replace(/R\$ /g, "R$\u00a0");
@@ -232,7 +232,7 @@ test("mentor: no Gratuito a educação é aberta e o plano do mentor fica no con
  if (process.env.PRINTS_DIR) await page.screenshot({ path: `${process.env.PRINTS_DIR}/${info.project.name === "mobile" ? "celular" : "pc"}-mentor-8-gratuito.png`, fullPage: true });
 });
 
-test("tour: 5 telas por Configurações, voltar, avançar, concluir, pular e nada cortado", async ({ page, context }, info) => {
+test("tour: 6 telas por Configurações, voltar, avançar, começar, pular, nada cortado e nada gravado ao rever", async ({ page, context }, info) => {
  const eu = await actor(info.project.name, "mentor");
  await useActor(context, eu);
  await page.addLocatorHandler(page.getByRole("button", { name: "Fechar lembrete", exact: true }), async (x) => { await x.click(); });
@@ -243,13 +243,17 @@ test("tour: 5 telas por Configurações, voltar, avançar, concluir, pular e nad
  const abrir = async () => {
   await page.getByRole("button", { name: "Abrir menu do perfil", exact: true }).click();
   await page.getByRole("menuitem", { name: "Configurações", exact: true }).click();
-  await page.getByRole("button", { name: /^Tour/ }).click();
+  await page.getByRole("button", { name: /^Ver o tour/ }).click();
   await expect(tour).toBeVisible();
  };
+ // Rever é só olhar: nenhum pedido de escrita, nem card de primeira conta no fim.
+ const escritas = [];
+ page.on("request", (r) => { if (new URL(r.url()).pathname.startsWith("/api/") && r.method() !== "GET") escritas.push(`${r.method()} ${r.url()}`); });
+ const NOMES = ["1-bem-vindo", "2-contas-e-cartao", "3-lance-falando", "4-transfira", "5-mentor", "6-manual-e-rever"];
  await abrir();
  const passo = (n) => expect(tour.getByRole("progressbar")).toHaveAttribute("aria-valuenow", String(n));
- const tamanhos = info.project.name === "mobile" ? [[412, 839], [360, 640]] : [[1280, 720], [1024, 768]];
- for (let n = 1; n <= 5; n++) {
+ const tamanhos = info.project.name === "mobile" ? [[400, 860], [360, 640]] : [[1280, 800], [1024, 768]];
+ for (let n = 1; n <= 6; n++) {
   await passo(n);
   await expect(tour.getByRole("button", { name: "Pular" })).toBeVisible();
   for (const [width, height] of [...tamanhos].reverse()) {
@@ -259,15 +263,51 @@ test("tour: 5 telas por Configurações, voltar, avançar, concluir, pular e nad
    expect(lado, `tela ${n} em ${width}px: texto cortado`).toEqual([]);
    if (height > 700) { const b = await tour.locator(".tour-main").boundingBox(); expect(b.y + b.height, `tela ${n} em ${width}x${height}: botão à vista sem rolar`).toBeLessThanOrEqual(height); }
   }
-  expect((await ilegiveis(tour)).filter((x) => x.texto !== "Flow"), `tela ${n}: letra difícil de ler`).toEqual([]);
-  if (process.env.PRINTS_DIR) { fs.mkdirSync(process.env.PRINTS_DIR, { recursive: true }); await page.screenshot({ path: `${process.env.PRINTS_DIR}/${info.project.name === "mobile" ? "celular" : "pc"}-tour-${n}.png` }); }
+  // Verde vivo aprovado na confirmação: letra grande em negrito, mínimo de 3:1. "Flow" é a marca.
+  expect((await ilegiveis(tour)).filter((x) => x.texto !== "Flow" && !(x.classe === "tour-fake-confirmar" && x.razao >= 3)), `tela ${n}: letra difícil de ler`).toEqual([]);
+  if (process.env.PRINTS_DIR) { fs.mkdirSync(process.env.PRINTS_DIR, { recursive: true }); await page.screenshot({ path: `${process.env.PRINTS_DIR}/${info.project.name === "mobile" ? "celular" : "pc"}-${NOMES[n - 1]}.png` }); }
   if (n === 3) { await tour.getByRole("button", { name: "Voltar" }).click(); await passo(2); await tour.getByRole("button", { name: "Próximo" }).click(); await passo(3); }
-  if (n < 5) await tour.getByRole("button", { name: n === 1 ? "Começar" : "Próximo" }).click();
+  if (n < 6) await tour.getByRole("button", { name: "Próximo" }).click();
  }
- await tour.getByRole("button", { name: "Concluir" }).click();
+ await tour.getByRole("button", { name: "Começar" }).click();
  await expect(tour).toHaveCount(0);
+ await expect(page.locator(".first-account-overlay")).toHaveCount(0);
+ await expect(page.getByRole("heading", { name: "Configurações", exact: true })).toBeVisible();
  await abrir();
  await passo(1);
  await tour.getByRole("button", { name: "Pular" }).click();
  await expect(tour).toHaveCount(0);
+ expect(escritas).toEqual([]);
+});
+
+test("Como usar o app no alto das Configurações; manual do tour; topo do Planejamento sem texto por trás", async ({ page, context }, info) => {
+ const cel = info.project.name === "mobile", eu = await actor(info.project.name, "mentor");
+ const print = async (nome) => { if (!process.env.PRINTS_DIR) return; await page.waitForTimeout(600); fs.mkdirSync(process.env.PRINTS_DIR, { recursive: true }); await page.screenshot({ path: `${process.env.PRINTS_DIR}/${cel ? "celular" : "pc"}-${nome}.png` }); };
+ await page.setViewportSize(cel ? { width: 400, height: 860 } : { width: 1280, height: 800 });
+ await useActor(context, eu);
+ await planejar(page, info);
+ if (cel) {
+  // O topo encolhe ao rolar. O que passa por trás dele não pode aparecer: ele precisa ter fundo no Planejamento.
+  await print("9-planejamento-topo-parado");
+  // Ao abrir, a tela ainda volta ao topo: rola de novo até o topo encolher.
+  await expect(async () => { await page.evaluate(() => window.scrollTo(0, 100)); await page.waitForTimeout(200); expect(await page.locator("html.ff-topo-mini").count()).toBe(1); }).toPass({ timeout: 15000 });
+  await expect.poll(() => page.locator(".sidebar").evaluate((e) => getComputedStyle(e).backgroundImage)).toContain("linear-gradient");
+  await print("10-planejamento-topo-rolado");
+  await page.evaluate(() => document.querySelector("#planejar-compra").scrollIntoView({ block: "start" }));
+  const topo = await page.locator(".sidebar").boundingBox(), alvo = await page.locator("#planejar-compra").boundingBox();
+  expect(alvo.y, "atalho para abaixo do topo").toBeGreaterThanOrEqual(topo.y + topo.height);
+  await page.evaluate(() => window.scrollTo(0, 0));
+ } else await print("9-planejamento-topo");
+ await page.getByRole("button", { name: "Abrir menu do perfil", exact: true }).click();
+ await page.getByRole("menuitem", { name: "Configurações", exact: true }).click();
+ const grupo = page.locator(".aj-group").first();
+ await expect(grupo.getByRole("heading")).toHaveText("Como usar o app");
+ for (const nome of [/^Ver o tour/, /^Manual do FinanFlow/]) await expect(page.getByRole("button", { name: nome })).toHaveCount(1);
+ await print("7-configuracoes-como-usar");
+ await grupo.getByRole("button", { name: /^Manual do FinanFlow/ }).click();
+ await page.getByRole("button", { name: "O tour de boas-vindas" }).click();
+ await expect(page.getByText("Configurações → Como usar o app → Ver o tour", { exact: false })).toBeVisible();
+ await expect(page.getByText(/coruja/i)).toHaveCount(0);
+ expect(await page.locator(".mn-nav").evaluate((e) => [...e.children].filter((x) => { const r = x.getBoundingClientRect(), p = e.getBoundingClientRect(); return r.right > p.right || r.left < p.left; }).length), "barra do manual cabe inteira").toBe(0);
+ await print("8-manual-pagina-do-tour");
 });
