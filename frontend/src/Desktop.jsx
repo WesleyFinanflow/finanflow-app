@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeftRight, ArrowUp, ChartPie, CreditCard, Eye, EyeOff, FileDown, HeartHandshake, House, KeyRound, ListChecks, Plus, Settings, Sparkles, TrendingUp, UserRound } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, ChartPie, CreditCard, Eye, EyeOff, FileDown, HeartHandshake, House, KeyRound, ListChecks, Settings, Sparkles, TrendingUp, UserRound } from "lucide-react";
 import { BankMark } from "./BankPicker.jsx";
 import { calculateAccountBalances, defaultAccountId } from "./account-balances.js";
 import { today } from "./app-shared.js";
@@ -16,19 +16,16 @@ const GRUPOS = [
 ];
 
 // Barra lateral. `ligados` diz quais telas opcionais existem para esta pessoa.
-export function Barra({ activeMenu, go, onNew, onTransfer, ligados }) {
+export function Barra({ activeMenu, go, onTransfer, ligados }) {
   const mostra = (nome) => ({ Transferir: ligados.transferir, Planejamento: ligados.planejamento, "Relatórios": ligados.relatorios, Perfil: activeMenu === "Perfil" })[nome] ?? true;
-  return <>
-    <button type="button" className="desk-novo" onClick={onNew}><Plus size={20} aria-hidden="true" />Novo lançamento</button>
-    <nav className="sidebar-nav" aria-label="Menu">
-      {GRUPOS.map(([titulo, itens]) => <div key={titulo} className="desk-grupo" role={titulo ? "group" : undefined} aria-label={titulo || undefined}>
-        {titulo && <span className="desk-grupo-titulo" aria-hidden="true">{titulo}</span>}
-        {itens.filter(([nome]) => mostra(nome)).map(([nome, Icone, menu = nome]) => <button type="button" key={nome} className={activeMenu === menu ? "active" : ""} aria-label={nome} aria-current={activeMenu === menu ? "page" : undefined} onClick={nome === "Transferir" ? onTransfer : () => go(menu)}>
-          <Icone size={20} aria-hidden="true" /><span className="nav-label-full">{nome}</span>
-        </button>)}
-      </div>)}
-    </nav>
-  </>;
+  return <nav className="sidebar-nav" aria-label="Menu">
+    {GRUPOS.map(([titulo, itens]) => <div key={titulo} className="desk-grupo" role={titulo ? "group" : undefined} aria-label={titulo || undefined}>
+      {titulo && <span className="desk-grupo-titulo" aria-hidden="true">{titulo}</span>}
+      {itens.filter(([nome]) => mostra(nome)).map(([nome, Icone, menu = nome]) => <button type="button" key={nome} className={activeMenu === menu ? "active" : ""} aria-label={nome} aria-current={activeMenu === menu ? "page" : undefined} onClick={nome === "Transferir" ? onTransfer : () => go(menu)}>
+        <Icone size={20} aria-hidden="true" /><span className="nav-label-full">{nome}</span>
+      </button>)}
+    </div>)}
+  </nav>;
 }
 
 const tamanho = (texto) => (texto.length > 15 ? " is-longer" : texto.length > 13 ? " is-long" : "");

@@ -1134,7 +1134,7 @@ export default function App() {
           </>)}
         </div>
 
-        {desktop ? <Barra activeMenu={activeMenu} go={goToMenu} onNew={openNew} onTransfer={openTransfer} ligados={ligados} /> : <nav className="sidebar-nav">
+        {desktop ? <Barra activeMenu={activeMenu} go={goToMenu} onTransfer={openTransfer} ligados={ligados} /> : <nav className="sidebar-nav">
           {menu.filter(({label})=>{const key={Planejamento:"planejamento","Relatórios":"relatorios"}[label];return !key||platformFeatures[key]!==false;}).map(({ label, shortLabel, icon: Icon }) => (
             <button key={label} className={activeMenu === label ? "active" : ""} onClick={() => goToMenu(label)} aria-label={label}>
               <Icon size={20} strokeWidth={2.4} aria-hidden="true" />

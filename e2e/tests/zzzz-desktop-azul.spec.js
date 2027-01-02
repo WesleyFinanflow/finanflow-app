@@ -20,7 +20,7 @@ async function preparar(page, context, info) {
   return eu;
 }
 
-test("PC: barra branca de 248px, Novo lançamento abre o formulário e todos os destinos continuam lá", async ({ page, context }, info) => {
+test("PC: barra branca de 248px sem o botão dourado duplicado, Nova transação abre o formulário e todos os destinos continuam lá", async ({ page, context }, info) => {
   test.skip(!pc(info), "só no computador");
   await preparar(page, context, info);
   const barra = await caixa(page.locator(".sidebar"));
@@ -30,7 +30,12 @@ test("PC: barra branca de 248px, Novo lançamento abre o formulário e todos os 
   await expect(menu.getByText("Mais", { exact: true })).toBeVisible(); await expect(menu.getByText("Sistema", { exact: true })).toHaveCount(1);
   await expect(menu.getByRole("button", { name: "Início", exact: true })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("button", { name: /Pesquisar/ })).toBeVisible(); await expect(page.locator(".sino")).toBeVisible();
-  await page.locator(".desk-novo").click();
+  // Sem o botão dourado duplicado na barra: o menu encosta na marca (sem buraco) e quem abre é o "Nova transação".
+  await expect(page.locator(".desk-novo")).toHaveCount(0);
+  await expect(page.locator(".sidebar").getByRole("button", { name: "Novo lançamento", exact: true })).toHaveCount(0);
+  const [marca, menuCaixa] = [await caixa(page.locator(".sidebar .brand")), await caixa(menu)];
+  expect(menuCaixa.y - (marca.y + marca.h), "menu logo abaixo da marca").toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "Nova transação", exact: true }).click();
   await expect(page.getByText("Lançamento manual")).toBeVisible(); await expect(page.locator(".leque")).toHaveCount(0);
 });
 
